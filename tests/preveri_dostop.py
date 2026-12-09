@@ -66,6 +66,17 @@ for k in klici:
     if k not in ("link/LinkSprejemnik.kt", "link/LinkMost.kt"):
         napake.append(f"{k}: Daljinec.izvedi zunaj preverjenih poti")
 
+# Tedenski pregled 9. 12. 2026 V2: Dostop in DostopShramba sta imela vsak svoj predpomnilnik istega zapisa
+# safeer_dostop/naprave in oba sta pisala cel zemljevid - odvzet dostop se je vrnil (umik druge naprave je zapisal star
+# zemljevid). Kot na TV: zapis dovoljenj bere in pise samo DostopShramba.
+dostop = (SRC / "cast/Dostop.kt").read_text(encoding="utf-8")
+if re.search(r"KLJUC_NAPRAVE|putString\(|private var zapis", dostop):
+    napake.append("cast/Dostop.kt: lasten zapis dovoljenj (mora iti skozi DostopShramba)")
+for fn in ("fun zmoznosti(", "fun nastavi("):
+    t = telo("cast/Dostop.kt", fn)
+    if "DostopShramba." not in t[:600]:
+        napake.append(f"cast/Dostop.kt {fn}: ne gre skozi DostopShramba")
+
 if napake:
     for n in napake:
         print("  NAPAKA", n)
