@@ -56,9 +56,13 @@ if 'android:name="com.safeer.mobile.browser.SafeerAplikacija"' not in man:
     napake.append("AndroidManifest: application brez SafeerAplikacija (Dostop.zapomniZnane se ne zazene pred Linkom)")
 t = telo("SafeerAplikacija.kt", "override fun onCreate()")
 pred(t, "super.onCreate()", "Dostop.zapomniZnane(this)", "SafeerAplikacija.onCreate: brez Dostop.zapomniZnane")
-t = telo("cast/Dostop.kt", "private fun nalozen(")
-if "MEJA_TELEFONA, znani)" not in t:
-    napake.append("Dostop.nalozen: podedovani brez lastnega zapisa znanih kljucev")
+# Od 9. 12. 2026 (V2) podeduje DostopShramba: z mejo telefona (Dostop jo nastavi ob prvem dotiku) in z lastnim zapisom znanih kljucev.
+t = telo("cast/Dostop.kt", "init {")
+if "DostopShramba.mejaPodedovanja = MEJA_TELEFONA" not in t:
+    napake.append("Dostop: meja podedovanja telefona ni nastavljena v DostopShramba")
+t = telo("cast/DostopShramba.kt", "private fun nalozen(")
+if 'mejaPodedovanja, znaniPrej = prefs.getStringSet("znani_ob_uvedbi"' not in t:
+    napake.append("DostopShramba.nalozen: podedovani brez meje telefona ali lastnega zapisa znanih kljucev")
 
 # Vsak klic Daljinec.izvedi v izvorni kodi mora biti v enem od zgornjih (novega mesta brez preverbe ni).
 klici = [str(p.relative_to(SRC)) for p in SRC.rglob("*.kt") if re.search(r"Daljinec\.izvedi\(", p.read_text(encoding="utf-8"))]
