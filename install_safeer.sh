@@ -162,6 +162,8 @@ glavno() {
         exit 1
     fi
     preveri_sha256 "$TEMP_APK" "$TEMP_SHA" "${APK_URL##*/}" || exit 1
+    # Podpisnik pred obema potema (adb in shranjen APK za rocno namestitev) - tedenski pregled 9. 12. 2026 S3, kot na TV.
+    preveri_podpis "$TEMP_APK" || exit 1
 
     # Preveri prisotnost ADB
     if command -v adb >/dev/null 2>&1; then
@@ -173,7 +175,6 @@ glavno() {
         if [ -n "$DEVICE" ]; then
             echo "📱 Zaznana ADB naprava: $DEVICE"
             echo "📲 Nameščam Safeer Browser..."
-            preveri_podpis "$TEMP_APK" || exit 1
             adb -s "$DEVICE" install -r "$TEMP_APK"
             echo "🚀 Zaganjam Safeer Browser..."
             adb -s "$DEVICE" shell am start -n "$PAKET/.MainActivity"

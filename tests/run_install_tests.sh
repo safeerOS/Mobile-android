@@ -117,6 +117,21 @@ preveri "tuj podpisnik -> 1" 1 $?
   glavno ) > "$D/izpis" 2>&1
 preveri "tuj podpisnik v izdaji -> 1" 1 $?
 ! grep -q "adb -s NAPRAVA install" "$D/izpis"; preveri "tuj podpisnik: adb install se ne poklice" 0 $?
+# Tedenski pregled 9. 12. 2026 S3: tudi brez adb (APK se samo shrani za rocno namestitev) se podpisnik preveri.
+rm -f "$D/Safeer-Browser.apk"
+( LAZNI_ODTIS_APK="1111111111111111111111111111111111111111111111111111111111111111"
+  cd "$D" || exit 9
+  curl() {
+      case "$*" in
+          *api.github.com*) printf '{"browser_download_url": "%s/%s", "browser_download_url": "%s/SHA256SUMS"}' "$GH" "$IME" "$GH" ;;
+          *) local o=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && o="$2"; shift; done
+             case "$o" in *SHA*) printf '%s  %s\n' "$PRAVA" "$IME" > "$o" ;; *) printf 'ponarejen apk' > "$o" ;; esac ;;
+      esac
+  }
+  command() { if [ "$1" = "-v" ] && [ "$2" = "adb" ]; then return 1; fi; builtin command "$@"; }
+  glavno ) > "$D/izpis" 2>&1
+preveri "tuj podpisnik brez adb -> 1" 1 $?
+[ ! -e "$D/Safeer-Browser.apk" ]; preveri "tuj podpisnik brez adb: APK se ne shrani" 0 $?
 LAZNI_ODTIS_APK="$MOBILNI_ODTIS"
 
 # Pravilna izdaja: preveri vsoto, namesti in zazene com.safeer.mobile.browser (adb nadomestek).
