@@ -35,7 +35,7 @@ object DostopShramba {
 
     /**
      * Meja podedovanega dostopa ob prvem zagonu z dovoljenji. Privzeto TV ([DostopPravila.MEJA_PODEDOVANJA]); telefon jo
-     * nastavi na svojo uvedbo (Dostop.MEJA_TELEFONA), preden se zapis prvic nalozi. Logika za TV je nespremenjena.
+     * nastavi na svojo uvedbo, preden se zapis prvic nalozi. Logika za TV je nespremenjena (skupno jedro Link Core).
      */
     @Volatile var mejaPodedovanja: Double = DostopPravila.MEJA_PODEDOVANJA
 
