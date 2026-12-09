@@ -41,6 +41,7 @@ object Dostop {
     init {
         // Pred prvim nalaganjem zapisa (Application.onCreate -> zapomniZnane je prvi dotik tega objekta).
         DostopShramba.mejaPodedovanja = MEJA_TELEFONA
+        DostopShramba.znaniObvezni = true     // brez zapisa znanih kljucev ne podeduje nihce (kot pred V2)
     }
 
     /**
@@ -64,7 +65,8 @@ object Dostop {
 
     fun jeTaNaprava(ctx: Context, id: String): Boolean = DostopShramba.jeTaNaprava(ctx, id)
 
-    fun zmoznosti(ctx: Context, id: String): Set<Zmoznost> = DostopShramba.zmoznosti(ctx, id)
+    // Ukazi telefona: brez porocitve polnega dostopa (kot pred V2); porocitev velja samo za ozji krog v HubKrmilnik.
+    fun zmoznosti(ctx: Context, id: String): Set<Zmoznost> = DostopShramba.zmoznosti(ctx, id, porocitev = false)
 
     private fun clanKroga(ctx: Context, jedro: String): Boolean {
         val krog = try { KrogNaprave.krog(ctx) } catch (_: Throwable) { return false }

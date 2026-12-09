@@ -64,6 +64,15 @@ t = telo("cast/DostopShramba.kt", "private fun nalozen(")
 if 'mejaPodedovanja, znaniPrej = prefs.getStringSet("znani_ob_uvedbi"' not in t:
     napake.append("DostopShramba.nalozen: podedovani brez meje telefona ali lastnega zapisa znanih kljucev")
 
+# Slepi pregled 9. 12. 2026: manjkajoc zapis znanih kljucev ne sme odpreti dostopa (fail-closed, kot pred V2), in ukazi telefona
+# ne dobijo porocitve polnega dostopa (je ni imel Dostop.zmoznosti).
+if "DostopShramba.znaniObvezni = true" not in open(SRC / "cast/Dostop.kt", encoding="utf-8").read():
+    napake.append("Dostop: znaniObvezni ni vklopljen (manjkajoc zapis znanih kljucev bi odprl dostop)")
+if "?: if (znaniObvezni) emptySet() else null" not in t:
+    napake.append("DostopShramba.nalozen: manjkajoc zapis znanih kljucev ne vrne praznega nabora, ko je znaniObvezni")
+if "porocitev = false" not in telo("cast/Dostop.kt", "fun zmoznosti("):
+    napake.append("Dostop.zmoznosti: ukazi telefona ne smejo dobiti porocitve polnega dostopa")
+
 # Vsak klic Daljinec.izvedi v izvorni kodi mora biti v enem od zgornjih (novega mesta brez preverbe ni).
 klici = [str(p.relative_to(SRC)) for p in SRC.rglob("*.kt") if re.search(r"Daljinec\.izvedi\(", p.read_text(encoding="utf-8"))]
 for k in klici:
