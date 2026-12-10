@@ -42,19 +42,23 @@ object HubDiscovery {
      * Odjemalec za preverjanje naslova. Ce je naprava ze seznanjena, zaupa samo odtisu iz
      * seznanitve; pred seznanitvijo sprejme katerokoli potrdilo (zetona takrat ne posilja).
      */
-    private fun preverjalnik(pripeti: String?): OkHttpClient = synchronized(preverjalniki) {
-        preverjalniki.getOrPut(pripeti ?: "") {
-            val g = OkHttpClient.Builder()
-                .connectTimeout(2, TimeUnit.SECONDS)
-                .readTimeout(2, TimeUnit.SECONDS)
-            HubTls.okhttp(g, pripeti).first.build()
-        }
+    private fun preverjalnik(pripeti: String?, kljuc: String?): OkHttpClient = synchronized(preverjalniki) {
+        // Pri kljucu iz kroga pride odtis iz oglasa: tega ne hranimo, sicer oglasi polnijo predpomnilnik.
+        if (kljuc != null) novPreverjalnik(pripeti, kljuc)
+        else preverjalniki.getOrPut(pripeti.orEmpty()) { novPreverjalnik(pripeti, null) }
+    }
+
+    private fun novPreverjalnik(pripeti: String?, kljuc: String?): OkHttpClient {
+        val g = OkHttpClient.Builder()
+            .connectTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(2, TimeUnit.SECONDS)
+        return HubTls.okhttp(g, pripeti, kljuc).first.build()
     }
 
     /** Odzivna koda naslova; 0 pomeni, da se ni oglasil nihce (ali da potrdilo ni pravo). */
-    private fun koda(url: String, pripeti: String?, odgovor: (Int) -> Unit) {
+    private fun koda(url: String, pripeti: String?, kljuc: String?, odgovor: (Int) -> Unit) {
         try {
-            preverjalnik(pripeti).newCall(Request.Builder().url(url).get().build())
+            preverjalnik(pripeti, kljuc).newCall(Request.Builder().url(url).get().build())
                 .enqueue(object : okhttp3.Callback {
                     override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
                         odgovor(0)
@@ -81,12 +85,12 @@ object HubDiscovery {
      * a ne kot GET (405 ali 401). Zetona pri tem ne posljemo -- to je preverba PRED
      * zaupanjem, ne po njem.
      */
-    private fun preveriHub(osnova: String, pripeti: String?, odgovor: (Boolean) -> Unit) {
-        koda("$osnova/cast/health", pripeti) { zdravje ->
+    private fun preveriHub(osnova: String, pripeti: String?, kljuc: String? = null, odgovor: (Boolean) -> Unit) {
+        koda("$osnova/cast/health", pripeti, kljuc) { zdravje ->
             if (zdravje == 0 || zdravje == 404) {
                 odgovor(false)
             } else {
-                koda("$osnova/cast/ticket", pripeti) { vstopnica ->
+                koda("$osnova/cast/ticket", pripeti, kljuc) { vstopnica ->
                     odgovor(vstopnica != 0 && vstopnica != 404)
                 }
             }
@@ -107,10 +111,11 @@ object HubDiscovery {
         return osnovaIz(a).substringAfter("://").equals(osnovaIz(b).substringAfter("://"), ignoreCase = true)
     }
 
-    /** Ali je naprava ze seznanjena (ima zeton)? Potem je previdnost vecja. */
-    private fun jeSeznanjena(context: Context): Boolean =
-        !context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString("control_token", null).isNullOrBlank()
+    /** Ali je naprava ze vezana na hub (zeton ali pripet odtis iz kroga)? Potem je previdnost vecja. */
+    private fun jeSeznanjena(context: Context): Boolean = imaZeton(context) || HubTls.pripetiOdtis(context) != null
+
+    private fun imaZeton(context: Context): Boolean = IzvolitevHuba.jeZetonSeznanitve(
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("control_token", null))
 
     /** Hub, ki se oglasa v omrezju, kot ga vidi izvolitev: naslov, odtis, id in prioriteta iz oglasa. */
     data class NajdeniHub(val naslov: String, val odtis: String, val id: String, val prioriteta: Int, val ime: String,
@@ -168,7 +173,10 @@ object HubDiscovery {
                     mesh = l[HubUsmerjevalnik.TXT_MESH]?.toString(Charsets.UTF_8).orEmpty(),
                 )
                 // Zapis v mDNS prezivi hub, ki ga ni vec: steje samo ziv hub.
-                preveriHub("https://$gostitelj:${info.port}", null) { ziv -> if (ziv && !koncano.get()) najdeni.add(hub) }
+                // Clan kroga: izvolitev pripne odtis iz oglasa, zato ga mora potrdilo potrditi skupaj s kljucem clana.
+                val kljuc = KrogNaprave.kljucHuba(app, hub.id)
+                if (kljuc != null && hub.odtis.isBlank()) return
+                preveriHub("https://$gostitelj:${info.port}", hub.odtis.takeIf { kljuc != null }, kljuc) { ziv -> if (ziv && !koncano.get()) najdeni.add(hub) }
             }
         }
         listener = object : NsdManager.DiscoveryListener {
@@ -293,8 +301,8 @@ object HubDiscovery {
                 val odtisOglasa = lastnosti["fp"]?.toString(Charsets.UTF_8)?.lowercase().orEmpty()
                 // V hisi je lahko vec sredisc (televizor, telefon, racunalnik). Hub prepoznamo po
                 // odtisu potrdila, ne po naslovu: isti odtis na novem naslovu je isti Hub (nov IP),
-                // drug odtis je drug Hub - nanj preklopimo, z zetonom iz shrambe seznanitev ali z
-                // novo kodo. Oglas sam po sebi ne dobi nobenega zaupanja: to da sele odtis, ki ga
+                // drug odtis je drug Hub - nanj preklopimo, z zetonom iz shrambe seznanitev, po krogu
+                // zaupanja ali z novo kodo (IzvolitevHuba.obPreklopu). Oglas sam po sebi ne dobi nobenega zaupanja: to da sele odtis, ki ga
                 // preverimo na povezavi, in seznanitev.
                 val znani = knownHubUrl(app)
                 val pripetiZdaj = if (jeSeznanjena(app)) HubTls.pripetiOdtis(app) else null
@@ -303,23 +311,42 @@ object HubDiscovery {
                 val preklop = drugNaslov && !istiHubPoOdtisu
                 // Zapis v mDNS ostane v omrezju, tudi ko Hub ze ne tece vec, in oglasi se
                 // ne preverjajo sami. Zato naslov preverimo, preden mu karkoli zaupamo.
-                val pripeti = if (preklop) null else pripetiZdaj
-                preveriHub("https://$gostitelj:${info.port}", pripeti) { ziv ->
+                val znanZeton = if (preklop) Seznanitve.zeton(app, odtisOglasa) else null
+                val idHuba = lastnosti[IzvolitevHuba.TXT_ID]?.toString(Charsets.UTF_8).orEmpty()
+                val kljucKroga = if (preklop) KrogNaprave.kljucHuba(app, idHuba) else null
+                val izid = if (preklop) IzvolitevHuba.obPreklopu(znanZeton != null, kljucKroga != null, odtisOglasa, imaZeton(app)) else null
+                val poKrogu = izid == IzvolitevHuba.Preklop.KROG
+                // Po krogu: potrdilo mora imeti oglaseni odtis IN kljuc clana, sicer ne spremenimo nicesar.
+                val pripeti = if (poKrogu || znanZeton != null) odtisOglasa else if (preklop) null else pripetiZdaj
+                preveriHub("https://$gostitelj:${info.port}", pripeti, if (poKrogu) kljucKroga else null) { ziv ->
                     if (!ziv) {
                         Log.i(TAG, "Zapis za Hub obstaja, a to ni Safeer Hub: $gostitelj")
+                        return@preveriHub
+                    }
+                    if (izid == IzvolitevHuba.Preklop.PREZRI) {
+                        // Nic ne zapisemo; shranjeni naslov iskalec se dobi (seznanitev s kodo).
+                        if (istiHub(znani, naslov)) zakljuci(naslov)
+                        Log.i(TAG, "Drug Hub zunaj kroga zaupanja; ostanemo pri svojem.")
                         return@preveriHub
                     }
                     val ur = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                     if (preklop) {
                         Seznanitve.zapomniTrenutno(app)
-                        val znanZeton = Seznanitve.zeton(app, odtisOglasa)
                         if (znanZeton != null) {
                             Log.i(TAG, "Drug Hub, s katerim smo ze seznanjeni; prevzamem shranjeni zeton.")
                             ur.putString("control_token", znanZeton).putString(HubTls.KEY_HUB_FP, odtisOglasa)
+                        } else if (poKrogu) {
+                            Log.i(TAG, "Drug Hub iz kroga zaupanja; brez nove kode (prijava s podpisom).")
+                            ur.remove("control_token").putString(HubTls.KEY_HUB_FP, odtisOglasa)
                         } else {
                             Log.i(TAG, "Drug Hub; potrebna je nova seznanitev s kodo.")
-                            ur.remove("control_token").remove(HubTls.KEY_HUB_FP)
+                            // Pripetje ostane: oglas ga ne odstrani, zamenja ga sele uspela seznanitev (HubPairing).
+                            ur.remove("control_token")
                         }
+                    }
+                    // Pripeti hub se je vrnil po tujem oglasu: zeton iz seznanitve spet velja.
+                    if (!preklop && istiHubPoOdtisu && !imaZeton(app)) {
+                        Seznanitve.zeton(app, pripetiZdaj)?.let { ur.putString("control_token", it) }
                     }
                     Log.i(TAG, "Najden Safeer Hub: $naslov")
                     ur.putString(KEY_HUB_URL, naslov)

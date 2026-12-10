@@ -52,6 +52,23 @@ object IzvolitevHuba {
     fun pocakamNaSoseda(sosed: String, jaz: String, videnPredMs: Long, cakajMs: Long, poZagonu: Set<String> = emptySet()): Boolean =
         sosed < jaz && videnPredMs < cakajMs && sosed !in poZagonu
 
+    /** Kaj ob preklopu na drug hub: z njegovim shranjenim zetonom, po krogu zaupanja, z novo kodo ali sploh ne. */
+    enum class Preklop { SHRANJEN_ZETON, KROG, NOVA_KODA, PREZRI }
+
+    /**
+     * [kljucVKrogu]: id iz oglasa je clan kroga (potrdilo mora potem nositi njegov kljuc). [imamZeton]: zdaj smo
+     * seznanjeni z zetonom; brez njega velja zaupanje po krogu in tuj oglas ga ne sme zamenjati.
+     */
+    fun obPreklopu(shranjenZeton: Boolean, kljucVKrogu: Boolean, odtisOglasa: String, imamZeton: Boolean): Preklop = when {
+        shranjenZeton -> Preklop.SHRANJEN_ZETON
+        kljucVKrogu && odtisOglasa.isNotBlank() -> Preklop.KROG
+        imamZeton -> Preklop.NOVA_KODA
+        else -> Preklop.PREZRI
+    }
+
+    /** Zeton iz seznanitve s kodo ali od lastnega huba; sejni zeton (prijava s podpisom) to ni. */
+    fun jeZetonSeznanitve(zeton: String?): Boolean = !zeton.isNullOrBlank() && !zeton.startsWith("saf_seja_")
+
     /** Hub, ki se oglasa (ali mi sami). */
     data class Kandidat(val id: String, val prioriteta: Int, val naslov: String = "", val odtis: String = "", val ime: String = "")
 

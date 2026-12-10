@@ -70,8 +70,8 @@ class LinkSprejemnik : Service() {
 
         fun jeSeznanjen(context: Context): Boolean {
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            // Brez zetona zadosca pripeto potrdilo: hub iz kroga zaupanja nas sprejme s podpisom.
             return !p.getString("hub_url", "").isNullOrBlank() &&
-                !p.getString("control_token", null).isNullOrBlank() &&
                 !p.getString(HubTls.KEY_HUB_FP, null).isNullOrBlank()
         }
 
@@ -167,7 +167,7 @@ class LinkSprejemnik : Service() {
         val naslov = hubUrl()
         val z = zeton()
         val odtis = HubTls.pripetiOdtis(this)
-        if (naslov.isBlank() || z == null || odtis == null) return
+        if (naslov.isBlank() || odtis == null) return
         val nov = CastSenderClient(
             naslov, z, potVstopnice(),
             hubOdtis = odtis,

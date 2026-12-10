@@ -1,0 +1,23 @@
+"""Preklop huba brez nove kode (TV hub-preklop-1012): vezava preverjena v izvorni kodi."""
+import pathlib
+import re
+import sys
+
+mapa = pathlib.Path(__file__).parent.parent / "src/main/kotlin/com/safeer/mobile/browser"
+k, seznanitve, klient, sprejemnik = ((mapa / ime).read_text(encoding="utf-8") for ime in (
+    "cast/HubDiscovery.kt", "cast/Seznanitve.kt", "cast/CastSenderClient.kt", "link/LinkSprejemnik.kt"))
+preverbe = {
+    "odlocitev IzvolitevHuba.obPreklopu": "IzvolitevHuba.obPreklopu(" in k,
+    "preverba huba pripne kljuc iz kroga": "HubTls.okhttp(g, pripeti, kljuc)" in k,
+    "po zaupanju prek kroga steje tudi pripet odtis": re.search(r"fun jeSeznanjena[\s\S]{0,300}HubTls\.pripetiOdtis", k),
+    "sejni zeton se ne shrani med seznanitve": "IzvolitevHuba.jeZetonSeznanitve(zeton)" in seznanitve,
+    "sejni zeton se po prijavi s podpisom shrani": 'shraniSejo(j2.optString("session_token"))' in klient,
+    "sejni zeton velja le ob pripetem odtisu in ne prepise pravega": re.search(
+        r'fun shraniSejo[\s\S]{0,500}HubTls\.pripetiOdtis[\s\S]{0,300}startsWith\("saf_seja_"\)', klient),
+    "sprejemnik se brez zetona poveze, ce je potrdilo pripeto": "z == null || odtis == null" not in sprejemnik
+        and "odtis == null) return" in sprejemnik,
+    "sprejemnik se zazene tudi samo s pripetim odtisom": "control_token" not in sprejemnik.split("fun jeSeznanjen")[1].split("fun zagotovi")[0],
+}
+for opis, ok in preverbe.items():
+    print("  OK  " if ok else "  NAPAKA", opis)
+sys.exit(0 if all(preverbe.values()) else 1)

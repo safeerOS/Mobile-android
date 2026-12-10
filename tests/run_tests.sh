@@ -34,6 +34,7 @@ java -cp "$TEST_OUTPUT/meja.jar" com.safeer.mobile.browser.link.StreznikMejaTest
 java -cp "$TEST_OUTPUT/link-varnost.jar" com.safeer.mobile.browser.link.LinkVarnostPravilaTestKt "$PROJECT_DIR/src/main/kotlin"
 python3 "$TEST_DIR/preveri_nastavitve.py"
 python3 "$TEST_DIR/preveri_seznanitev.py"
+python3 "$TEST_DIR/preveri_preklop_huba.py"
 # Koda, ki jo telefon pokaze ob seznanitvi (QR in 6 mest): bralnik QR jo mora prebrati.
 "$KOTLINC" -cp "$PROJECT_DIR/libs/zxing-core-3.5.3.jar" "$SOURCE_DIR/link/PrijavnaKoda.kt" "$TEST_DIR/PrijavnaKodaTest.kt" -include-runtime -d "$TEST_OUTPUT/prijavna-koda.jar"
 java -cp "$TEST_OUTPUT/prijavna-koda.jar:$PROJECT_DIR/libs/zxing-core-3.5.3.jar" com.safeer.mobile.browser.link.PrijavnaKodaTestKt

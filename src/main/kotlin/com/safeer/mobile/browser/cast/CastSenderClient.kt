@@ -249,11 +249,23 @@ class CastSenderClient(
                     zVstopnico(wsUrl, controlToken, naprej); return@klic
                 }
                 j2.optJSONObject("ring")?.let { KrogNaprave.sprejmi(ctx, it.toString()) }
+                shraniSejo(j2.optString("session_token"))
                 Log.i(TAG, "Prijava s podpisom kljuca naprave.")
                 val locilo = if (wsUrl.contains("?")) "&" else "?"
                 naprej("$wsUrl${locilo}ticket=$vstopnica")
             }
         }
+    }
+
+    /** Hub iz kroga nam ni dal zetona s kodo: sejni zeton za datoteke in zaslon velja le zanj (kot TV). */
+    private fun shraniSejo(seja: String) {
+        val ctx = context ?: return
+        if (seja.isBlank() || HubTls.pripetiOdtis(ctx) == null) return
+        val p = ctx.getSharedPreferences("safeer_cast_prefs", android.content.Context.MODE_PRIVATE)
+        // Pravega zetona seznanitve nikoli ne prepisemo.
+        val trenutni = p.getString("control_token", "").orEmpty()
+        if (trenutni.isNotBlank() && !trenutni.startsWith("saf_seja_")) return
+        p.edit().putString("control_token", seja).apply()
     }
 
     /**
