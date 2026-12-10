@@ -45,7 +45,8 @@ class HubStoritev : Service() {
         fun izklopi(context: Context) {
             val app = context.applicationContext
             HubKrmilnik.ustavi(app, zapomni = true)
-            zazeniStoritev(app, AKCIJA_KONCAJ)
+            // stopService, ne startForegroundService (sicer Android aplikacijo sesuje, ker startForeground ni klican).
+            app.stopService(Intent(app, HubStoritev::class.java))
         }
 
         /** Ob zagonu brskalnika: ce je uporabnik Link pustil prizgan, naj spet tece. */

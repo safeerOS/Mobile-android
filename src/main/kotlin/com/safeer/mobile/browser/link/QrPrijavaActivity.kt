@@ -196,6 +196,7 @@ class QrPrijavaActivity : Activity() {
             } else sporocilo(when (razlog) {
                 "qr_ne_obstaja", "prevec_poskusov" -> b("poteklaTv")
                 "prevec_naprav" -> b("prevecNaprav")
+                "id_zaseden" -> b("zeNaSeznamu")
                 else -> b("niHuba")
             }, b("naslovPridruzi"))
         }
@@ -329,6 +330,13 @@ class QrPrijavaActivity : Activity() {
             "es" to "Atención: este dispositivo ya está en otro Safeer Link. Si continúas, lo abandonará.",
             "fr" to "Attention : cet appareil fait déjà partie d’un autre Safeer Link. Si tu continues, il le quittera.",
             "it" to "Attenzione: questo dispositivo fa già parte di un altro Safeer Link. Se continui, lo lascerà."),
+        "zeNaSeznamu" to mapOf(
+            "sl" to "Ta naprava je še na seznamu Safeer Linka. Na drugi napravi jo odstrani, nato poskusi znova.",
+            "en" to "This device is still on the Safeer Link list. Remove it on another device, then try again.",
+            "de" to "Dieses Gerät steht noch auf der Safeer-Link-Liste. Entferne es auf einem anderen Gerät und versuche es erneut.",
+            "es" to "Este dispositivo sigue en la lista de Safeer Link. Elimínalo desde otro dispositivo y vuelve a intentarlo.",
+            "fr" to "Cet appareil figure encore dans la liste Safeer Link. Supprime-le depuis un autre appareil, puis réessaie.",
+            "it" to "Questo dispositivo è ancora nell’elenco di Safeer Link. Rimuovilo da un altro dispositivo e riprova."),
         "pridruzi" to mapOf("sl" to "Poveži", "en" to "Connect", "de" to "Verbinden", "es" to "Conectar", "fr" to "Connecter", "it" to "Collega"),
         "povezujem" to mapOf("sl" to "Povezujem …", "en" to "Connecting …", "de" to "Verbinde …",
             "es" to "Conectando…", "fr" to "Connexion…", "it" to "Connessione in corso…"),

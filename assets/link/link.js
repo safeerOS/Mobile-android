@@ -1093,6 +1093,11 @@
     if (!most || !most.mojaKoda) return;
     mojaKodaTece = true;
     pokazi("gumbNovaKoda", false);
+    // Stare kode ne kazemo, dokler nova ni pripravljena.
+    var qr = el("mojaQr");
+    if (qr) qr.innerHTML = "";
+    besedilo("mojaStevilke", "------");
+    pokazi("mojaPotrditev", false);
     besedilo("opombaMojaKoda", t("pripravljamKodo"));
     most.mojaKoda();
   }

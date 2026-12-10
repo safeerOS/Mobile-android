@@ -10,6 +10,16 @@ if 'id="vnosKodeBlok" hidden' in stran:
     napake.append("vnos kode je skrit")
 if 'id="panelKodaDruge" open' not in stran:
     napake.append("vnos kode druge naprave ni odprt")
+# »Pozabi to napravo« je sesul aplikacijo: storitev, zagnana s startForegroundService, mora poklicati startForeground.
+sprejemnik = (pathlib.Path(__file__).resolve().parent.parent / "src/main/kotlin/com/safeer/mobile/browser/link/LinkSprejemnik.kt").read_text(encoding="utf-8")
+if "stopService(" not in sprejemnik.split("fun ustavi(", 1)[1].split("/**", 1)[0]:
+    napake.append("ustavi() ne uporabi stopService")
+hub = (pathlib.Path(__file__).resolve().parent.parent / "src/main/kotlin/com/safeer/mobile/browser/cast/HubStoritev.kt").read_text(encoding="utf-8")
+if "stopService(" not in hub.split("fun izklopi(", 1)[1].split("/**", 1)[0]:
+    napake.append("izklopi() ne uporabi stopService")
+most = (pathlib.Path(__file__).resolve().parent.parent / "src/main/kotlin/com/safeer/mobile/browser/link/LinkMost.kt").read_text(encoding="utf-8")
+if "/cast/devices/leave" not in most:
+    napake.append("»Pozabi« naprave ne odjavi s sredisca (nova koda je potem zavrnjena: id_zaseden)")
 if napake:
     sys.exit("NAPAKA seznanitev: " + ", ".join(napake))
 print("preveri_seznanitev: OK")

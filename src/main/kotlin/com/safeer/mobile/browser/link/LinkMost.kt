@@ -125,6 +125,9 @@ class LinkMost(
             android.util.Log.w(TAG, "Zapiranja povezave ni bilo mogoce dokoncati: ${e.message}")
         }
         odjemalec = null
+        // Najprej se odjavimo s sredisca (kot racunalnik), sicer nas ima se na seznamu in novo kodo zavrne.
+        // Brez povezave pozabimo le tu.
+        odjaviSSredisca(hubUrl(), zeton(), odtisHuba())
         try {
             nastavitve().edit()
                 .remove("control_token")
@@ -139,6 +142,21 @@ class LinkMost(
         }
         try { LinkSprejemnik.ustavi(dejavnost) } catch (_: Throwable) {}
         odziv("pozabljeno", true)
+    }
+
+    private fun odjaviSSredisca(naslov: String, zeton: String?, odtis: String?) {
+        if (naslov.isBlank() || zeton.isNullOrBlank() || odtis.isNullOrBlank()) return
+        Thread {
+            try {
+                val (g, _) = com.safeer.mobile.browser.cast.HubTls.okhttp(okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(4, java.util.concurrent.TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false), odtis)
+                val zahteva = okhttp3.Request.Builder().url(HubPairing.httpBase(naslov) + "/cast/devices/leave")
+                    .addHeader("X-Safeer-Token", zeton).post(okhttp3.RequestBody.create(null, ByteArray(0))).build()
+                g.build().newCall(zahteva).execute().use { }
+            } catch (e: Exception) {
+                android.util.Log.i(TAG, "Odjave ni bilo mogoce sporociti: ${e.javaClass.simpleName}")
+            }
+        }.start()
     }
 
     @JavascriptInterface
@@ -253,9 +271,8 @@ class LinkMost(
     /** Telefon pokaze svojo QR in 6-mestno kodo; dovoli ga naprava, ki je ze v Safeer Linku. */
     @JavascriptInterface
     fun mojaKoda() {
-        val naslov = hubUrl()
-        if (naslov.isBlank()) return
-        vsaSredisca(naslov) { sredisca ->
+        // Tudi brez znanega sredisca (po »Pozabi«): poiscemo vsa v omrezju.
+        vsaSredisca(hubUrl()) { sredisca ->
             LastnaKoda.zacni(dejavnost, sredisca, ime(), imeNaprave(),
                 { koda, svg -> odziv("mojaKoda", JSONObject().put("koda", koda).put("svg", svg)) },
                 { kje, odtis -> odziv("mojaKodaPotrdi", JSONObject().put("naslov", kje).put("odtis", odtis)) },

@@ -83,7 +83,9 @@ class LinkSprejemnik : Service() {
         }
 
         fun ustavi(context: Context) {
-            zazeniStoritev(context.applicationContext, AKCIJA_KONCAJ)
+            // stopService, ne startForegroundService: ustavitvena pot ne klice startForeground in Android aplikacijo sesuje.
+            val app = context.applicationContext
+            app.stopService(Intent(app, LinkSprejemnik::class.java))
         }
 
         /** Stran Linka se odpira: povezavo prepustimo njej. */
