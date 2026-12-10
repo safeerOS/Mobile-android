@@ -259,7 +259,11 @@ class LinkMost(
             HubPairing.potrdiKodo(dejavnost, koda, ime()) { uspelo, razlog ->
                 if (uspelo) {
                     // Sredisce shranimo sele zdaj: »odprto« je povedalo brez preverjanja.
-                    if (cakaNaslov.isNotBlank()) nastavitve().edit().putString("hub_url", cakaNaslov).apply()
+                    if (cakaNaslov.isNotBlank()) {
+                        nastavitve().edit().putString("hub_url", cakaNaslov).apply()
+                        // HubPairing je seznanitev zapisal se s prejsnjim naslovom.
+                        com.safeer.mobile.browser.cast.Seznanitve.zapomniTrenutno(dejavnost)
+                    }
                     LastnaKoda.prekini()
                     odziv("seznanitev", true)
                 } else {

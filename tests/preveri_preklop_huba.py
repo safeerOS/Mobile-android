@@ -38,6 +38,9 @@ preverbe["preklic in sprejem sta pod isto kljucavnico"] = re.search(
 # Odprto sredisce (nepreverjen odgovor) se shrani sele po uspeli seznanitvi.
 seznani = most.split("fun seznani()")[1].split("fun potrdiKodo")[0]
 preverbe["sredisce se shrani sele po seznanitvi"] = 'putString("hub_url"' not in seznani
+# HubPairing zapise seznanitev z naslovom iz nastavitev PRED to potjo: po shranitvi naslova jo zapisemo znova.
+preverbe["seznanitev se zapise z novim naslovom"] = re.search(
+    r'putString\("hub_url", cakaNaslov\)[\s\S]{0,200}Seznanitve\.zapomniTrenutno\(', most)
 for opis, ok in preverbe.items():
     print("  OK  " if ok else "  NAPAKA", opis)
 sys.exit(0 if all(preverbe.values()) else 1)
