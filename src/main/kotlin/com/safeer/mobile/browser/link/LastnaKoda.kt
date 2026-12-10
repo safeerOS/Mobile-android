@@ -13,7 +13,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * »Pokazi mojo kodo«: ta telefon se prijavi srediscu (/cast/pair/qr/start), pokaze QR in 6 mest in caka, da ga dovoli
@@ -75,9 +74,8 @@ object LastnaKoda {
                 odprte = prijave
                 val prva = prijave.first()
                 pokazi(koda, PrijavnaKoda.svg(PrijavnaKoda.povezava(prva.qrId, prva.skrivnost, prva.odtis, prva.osnova.removePrefix("https://"))))
-                val rok = android.os.SystemClock.elapsedRealtime() + prva.velja * 1000
+                val rok = android.os.SystemClock.elapsedRealtime() + prijave.maxOf { it.velja }.coerceIn(60, 300) * 1000
                 val konecCakanja = AtomicBoolean()
-                val neuspeli = AtomicInteger()
                 fun tece() = moja == seja && !konecCakanja.get() && android.os.SystemClock.elapsedRealtime() < rok
                 // Vsako sredisce svoja nit: clanov vpis kode caka le 5 s, nedosegljivo sredisce ga ne sme zamuditi.
                 val niti = prijave.map { p ->
@@ -86,13 +84,10 @@ object LastnaKoda {
                             try {
                                 Thread.sleep(2000)
                                 var (st, s) = post(p.odjemalec, "${p.osnova}/cast/pair/qr/status", p.telo)
-                                val prej = p.izziv.neuspeli
                                 val cb = p.izziv.odgovor(s.optString("pake_pa"), s.optString("pake_ca"))
-                                if (p.izziv.neuspeli > prej && neuspeli.incrementAndGet() >= NAJVEC_NEUSPELIH &&
-                                    konecCakanja.compareAndSet(false, true)) {
-                                    // Prevec ugibanj kode: opustimo jo.
-                                    preklici(prijave)
-                                    if (moja == seja) konec("povezava_ni_uspela")
+                                // Prevec ugibanj kode: to sredisce opustimo. Steje se po srediscu, da lazno ne podre pravih.
+                                if (p.izziv.neuspeli >= NAJVEC_NEUSPELIH) {
+                                    preklici(listOf(p))
                                     return@Thread
                                 }
                                 if (cb != null) {
