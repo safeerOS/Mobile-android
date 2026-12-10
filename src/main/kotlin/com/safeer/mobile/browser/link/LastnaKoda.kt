@@ -101,8 +101,8 @@ object LastnaKoda {
                                 }
                                 val zeton = s.optString("token")
                                 if (st != 200 || !s.optBoolean("approved") || zeton.isEmpty()) continue
-                                // Brez dokaza kode velja le sredisce, na katero kaze QR (tja gre skrivnost iz QR).
-                                if (!p.izziv.preverjeno && p !== prva) continue
+                                // Lazno sredisce lahko sporoci »odobreno«: verjamemo le z dokazom kode ali skrivnosti iz QR.
+                                if (!p.izziv.zaupaZetonu(s.optString("qr_dokaz"), p.skrivnost)) continue
                                 if (moja != seja || !konecCakanja.compareAndSet(false, true)) return@Thread
                                 sprejmi(app, p, zeton, prijave, dovoljena)
                             } catch (_: java.io.IOException) {

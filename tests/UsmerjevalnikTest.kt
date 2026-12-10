@@ -1350,6 +1350,11 @@ private fun preizkusQrPrijave() {
         run { qr("approve", """{"qr_id":"$qrId","secret":"$skrivnost"}""", zTel); u.seznanjeneNaprave().count { it.deviceId == "n-pc" } })
     val prevzeto = stanje()
     val zeton = polje(prevzeto?.telo.orEmpty(), "token")
+    // Lazno sredisce skrivnosti iz QR ne pozna (ima le SHA-256), zato tega dokaza ne more narediti.
+    val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+    mac.init(javax.crypto.spec.SecretKeySpec(skrivnost.toByteArray(), "HmacSHA256"))
+    preveriEnako("sredisce dokaze, da je dobilo skrivnost iz QR (vezano na odtis)",
+        Spake2.hex(mac.doFinal(u.lastniOdtis.toByteArray())), polje(prevzeto?.telo.orEmpty(), "qr_dokaz"))
     preveri("racunalnik prevzame zeton", prevzeto?.koda == 200 && zeton.startsWith("saf_tv_") && u.napravaZeZetona(zeton) == "n-pc")
     preveriEnako("zeton se prevzame samo enkrat", 404, stanje()?.koda)
 
@@ -1447,6 +1452,15 @@ private fun preizkusKodeNaprave() {
     preveri("telefon dovoli s kodo", ok?.koda == 200 && ok.telo.contains("\"approved\":true"))
     nova.korak(); vsiljivec.korak()
     preveri("zeton dobi samo naprava, ki pozna kodo", u.napravaZeZetona(nova.zeton) == "n-nov" && nova.izziv.preverjeno && vsiljivec.zeton.isEmpty())
+
+    // Odjemalec telefona: zeton po QR sprejme le z dokazom skrivnosti (qr_dokaz), lazno sredisce ga ne more narediti.
+    val poQr = Naprava("n-po-qr", "888888", "prevzem-po-qr-8888888888")
+    poQr.zacni()
+    preveri("pred dovoljenjem brez dokaza zetonu ne verjame", !poQr.izziv.zaupaZetonu("", "skrivnost-${poQr.prevzem}"))
+    qr("approve", """{"qr_id":"${poQr.qrId}","secret":"skrivnost-${poQr.prevzem}"}""", zTel)
+    val dokaz = polje(poQr.stanje(), "qr_dokaz")
+    preveri("zeton po QR z dokazom sredisca", poQr.izziv.zaupaZetonu(dokaz, "skrivnost-${poQr.prevzem}"))
+    preveri("tuj dokaz ne velja", !poQr.izziv.zaupaZetonu("00".repeat(32), "skrivnost-${poQr.prevzem}"))
 
     // Star odjemalec (code_sha256): QR deluje, vpis kode ne vec.
     val star = qr("start", """{"device_id":"n-star","secret_sha256":"${sha256("dolga-skrivnost-qr-4567")}","poll_secret":"prevzem-samo-racunalnik-42","code_sha256":"${sha256("000000")}"}""")
