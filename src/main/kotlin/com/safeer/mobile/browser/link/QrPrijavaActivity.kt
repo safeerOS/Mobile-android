@@ -261,6 +261,8 @@ class QrPrijavaActivity : Activity() {
             val povezava = URL(osnova + pot).openConnection() as HttpURLConnection
             if (povezava !is HttpsURLConnection) { povezava.disconnect(); return null to null }
             val (tovarna, zaupnik) = HubTls.odjemalec(pripeti)
+            // Preusmeritev bi zeton v glavi odnesla drugam (kot HubTls.zavaruj).
+            povezava.instanceFollowRedirects = false
             povezava.sslSocketFactory = tovarna
             povezava.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
             try {
