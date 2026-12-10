@@ -18,6 +18,9 @@ preverbe = {
         and "odtis == null) return" in sprejemnik,
     "sprejemnik se zazene tudi samo s pripetim odtisom": "control_token" not in sprejemnik.split("fun jeSeznanjen")[1].split("fun zagotovi")[0],
 }
+# Oglas brez poti za vstopnico da staro pot, ki je nobeno sredisce ne streze (404, 10. 12. 2026).
+preverbe["stara pot vstopnice se preslika v /cast/ticket"] = re.search(
+    r'fun ticketPath\(\)[^\n]*"/api/auth/ws-ticket"[^\n]*"/cast/ticket"', klient)
 for opis, ok in preverbe.items():
     print("  OK  " if ok else "  NAPAKA", opis)
 sys.exit(0 if all(preverbe.values()) else 1)

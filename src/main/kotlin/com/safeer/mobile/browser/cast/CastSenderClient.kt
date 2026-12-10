@@ -351,7 +351,8 @@ class CastSenderClient(
     }
 
 
-    private fun ticketPath(): String = ticketPath
+    // Sredisce brez "ticket" v oglasu: iskanje shrani staro pot, ki vrne 404.
+    private fun ticketPath(): String = if (ticketPath == "/api/auth/ws-ticket") "/cast/ticket" else ticketPath
 
     private fun handleMessage(ws: WebSocket, text: String) {
         try {
