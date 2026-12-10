@@ -2006,9 +2006,8 @@
         var gumb = el("gumbSeznani");
         if (gumb) gumb.disabled = false;
         if (podatki) {
-          stanje.seznanjen = true;
-          narisiZaslon();
-          poveziSe();
+          // Na novo: seznanitev je lahko z drugim srediscem, kot je bilo najdeno prej (kartica je kazala staro).
+          osveziStanje();
         } else {
           pokazi("kodaBlok", false);
           prijavaTece = false;

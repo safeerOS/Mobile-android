@@ -22,6 +22,10 @@ lastna = (mapa / "link/LastnaKoda.kt").read_text(encoding="utf-8")
 preverbe["lastna koda ne gre po omrezju, niti zgoscena"] = "code_sha256" not in lastna and '"pake_pb"' in lastna
 preverbe["odtis se izve pred prijavo"] = "/cast/pair/qr/odprto" in lastna
 preverbe["zeton samo z dokazom (koda ali QR)"] = "p.izziv.zaupaZetonu(" in lastna and "p !== prva" not in lastna
+# Po seznanitvi se naslov sredisca prebere na novo, sicer kartica kaze staro, najdeno pred seznanitvijo (10. 12. 2026).
+js = (pathlib.Path(__file__).parent.parent / "assets/link/link.js").read_text(encoding="utf-8")
+uspeh = js.split('vrsta === "seznanitev"')[1].split("} else {")[0]
+preverbe["po seznanitvi se stanje prebere na novo"] = "osveziStanje()" in uspeh
 # Oglas brez poti za vstopnico da staro pot, ki je nobeno sredisce ne streze (404, 10. 12. 2026).
 preverbe["stara pot vstopnice se preslika v /cast/ticket"] = re.search(
     r'fun ticketPath\(\)[^\n]*"/api/auth/ws-ticket"[^\n]*"/cast/ticket"', klient)
