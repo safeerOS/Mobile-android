@@ -62,7 +62,7 @@ OKHTTP_CP="$PROJECT_DIR/libs/okhttp-4.12.0.jar:$PROJECT_DIR/libs/okio-jvm-3.6.0.
 java -cp "$OUT/hub-preusmeritve.jar:$OKHTTP_CP" com.safeer.mobile.browser.cast.HubPreusmeritveTestKt
 
 "$KOTLINC" -J-Xmx2g "$TEST_DIR/stubs/Log.kt" "$SRC/OznakaDnevnik.kt" "$SRC/RegisterNaprav.kt" "$SRC/HubHttp.kt" "$SRC/HubVarovalka.kt" "$SRC/HubStreznik.kt" "$SRC/ViriNaprave.kt" "$SRC/HubObramba.kt" "$SRC/DostopPravila.kt" "$SRC/KrogZaupanja.kt" "$SRC/SafeerLog.kt" "$SRC/SeznamSprememb.kt" "$SRC/JsonLahki.kt" "$SRC/HubTokovi.kt" "$SRC/LinkVticniki.kt" "$SRC/Spake2.kt" "$SRC/HubUsmerjevalnik.kt" \
-    "$TEST_DIR/UsmerjevalnikTest.kt" -cp "$JSON_JAR" -include-runtime -d "$OUT/usmerjevalnik.jar"
+    "$PROJECT_DIR/src/main/kotlin/com/safeer/mobile/browser/link/IzzivKode.kt" "$TEST_DIR/UsmerjevalnikTest.kt" -cp "$JSON_JAR" -include-runtime -d "$OUT/usmerjevalnik.jar"
 java -cp "$OUT/usmerjevalnik.jar:$JSON_JAR" com.safeer.mobile.browser.cast.UsmerjevalnikTestKt
 
 "$KOTLINC" -J-Xmx2g "$TEST_DIR/stubs/Log.kt" "$SRC/OznakaDnevnik.kt" "$SRC/RegisterNaprav.kt" "$SRC/HubHttp.kt" "$SRC/HubVarovalka.kt" "$SRC/HubStreznik.kt" "$SRC/ViriNaprave.kt" "$SRC/HubObramba.kt" "$SRC/DostopPravila.kt" "$SRC/KrogZaupanja.kt" "$SRC/SafeerLog.kt" "$SRC/SeznamSprememb.kt" "$SRC/JsonLahki.kt" "$SRC/HubTokovi.kt" "$SRC/LinkVticniki.kt" "$SRC/Spake2.kt" "$SRC/HubUsmerjevalnik.kt" \

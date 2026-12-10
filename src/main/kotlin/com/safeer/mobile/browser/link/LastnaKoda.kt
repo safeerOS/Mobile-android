@@ -12,17 +12,20 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * »Pokazi mojo kodo«: ta telefon se prijavi srediscu (/cast/pair/qr/start), pokaze QR in 6 mest in caka, da ga dovoli
- * naprava, ki je ze v Safeer Linku. Isti postopek kot na racunalniku (core/link_hub.py). Ni v Link Core.
+ * naprava, ki je ze v Safeer Linku. Koda po omrezju ne gre; sredisce jo mora dokazati ([IzzivKode]). Ni v Link Core.
  */
 object LastnaKoda {
     private const val TAG = "SafeerLastnaKoda"
+    private const val NAJVEC_NEUSPELIH = 20
     @Volatile private var seja = 0
 
     private class Prijava(val osnova: String, val odtis: String, val telo: JSONObject, val skrivnost: String,
-                          val qrId: String, val velja: Long, val odjemalec: OkHttpClient)
+                          val qrId: String, val velja: Long, val odjemalec: OkHttpClient, val izziv: IzzivKode)
 
     @Volatile private var odprte: List<Prijava> = emptyList()
     /** Dovoljena prijava, ki caka na potrditev na tem telefonu. */
@@ -73,30 +76,46 @@ object LastnaKoda {
                 val prva = prijave.first()
                 pokazi(koda, PrijavnaKoda.svg(PrijavnaKoda.povezava(prva.qrId, prva.skrivnost, prva.odtis, prva.osnova.removePrefix("https://"))))
                 val rok = android.os.SystemClock.elapsedRealtime() + prva.velja * 1000
-                while (moja == seja && android.os.SystemClock.elapsedRealtime() < rok) {
-                    Thread.sleep(2000)
-                    for (p in prijave) {
-                        val (st, s) = try {
-                            post(p.odjemalec, "${p.osnova}/cast/pair/qr/status", p.telo)
-                        } catch (_: java.io.IOException) { continue }
-                        val zeton = s.optString("token")
-                        if (st != 200 || !s.optBoolean("approved") || zeton.isEmpty()) continue
-                        if (moja != seja) return@Thread
-                        val naslov = p.osnova.removePrefix("https://")
-                        shrani = {
-                            // Isti zapis kot HubPairing (control_token, odtis, seznam seznanitev).
-                            app.getSharedPreferences(HubPairing.PREFS_NAME, Context.MODE_PRIVATE).edit()
-                                .putString(HubPairing.KEY_CONTROL_TOKEN, zeton).putString(HubTls.KEY_HUB_FP, p.odtis)
-                                .putString("hub_url", "wss://$naslov/cast/ws").putString("hub_ticket_path", "/cast/ticket").apply()
-                            Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
+                val konecCakanja = AtomicBoolean()
+                val neuspeli = AtomicInteger()
+                fun tece() = moja == seja && !konecCakanja.get() && android.os.SystemClock.elapsedRealtime() < rok
+                // Vsako sredisce svoja nit: clanov vpis kode caka le 5 s, nedosegljivo sredisce ga ne sme zamuditi.
+                val niti = prijave.map { p ->
+                    Thread({
+                        while (tece()) {
+                            try {
+                                Thread.sleep(2000)
+                                var (st, s) = post(p.odjemalec, "${p.osnova}/cast/pair/qr/status", p.telo)
+                                val prej = p.izziv.neuspeli
+                                val cb = p.izziv.odgovor(s.optString("pake_pa"), s.optString("pake_ca"))
+                                if (p.izziv.neuspeli > prej && neuspeli.incrementAndGet() >= NAJVEC_NEUSPELIH &&
+                                    konecCakanja.compareAndSet(false, true)) {
+                                    // Prevec ugibanj kode: opustimo jo.
+                                    preklici(prijave)
+                                    if (moja == seja) konec("povezava_ni_uspela")
+                                    return@Thread
+                                }
+                                if (cb != null) {
+                                    val dokaz = JSONObject(p.telo.toString()).put("pake_cb", cb)
+                                    post(p.odjemalec, "${p.osnova}/cast/pair/qr/status", dokaz).let { st = it.first; s = it.second }
+                                }
+                                val zeton = s.optString("token")
+                                if (st != 200 || !s.optBoolean("approved") || zeton.isEmpty()) continue
+                                // Brez dokaza kode velja le sredisce, na katero kaze QR (tja gre skrivnost iz QR).
+                                if (!p.izziv.preverjeno && p !== prva) continue
+                                if (moja != seja || !konecCakanja.compareAndSet(false, true)) return@Thread
+                                sprejmi(app, p, zeton, prijave, dovoljena)
+                            } catch (_: java.io.IOException) {
+                                continue
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Sredisce med cakanjem: ${e.javaClass.simpleName}")
+                                return@Thread
+                            }
                         }
-                        odprte = emptyList()
-                        preklici(prijave - p)
-                        dovoljena(naslov, p.odtis.take(16).chunked(4).joinToString(" "))
-                        return@Thread
-                    }
+                    }, "safeer-lastna-koda-hub").apply { isDaemon = true; start() }
                 }
-                if (moja == seja) konec("qr_potekla")
+                niti.forEach { it.join() }
+                if (moja == seja && !konecCakanja.get()) konec("qr_potekla")
             } catch (e: Exception) {
                 Log.w(TAG, "Lastna koda ni uspela: ${e.javaClass.simpleName}")
                 if (moja == seja) konec("povezava_ni_uspela")
@@ -104,21 +123,40 @@ object LastnaKoda {
         }, "safeer-lastna-koda").apply { isDaemon = true }.start()
     }
 
+    private fun sprejmi(app: Context, p: Prijava, zeton: String, prijave: List<Prijava>, dovoljena: (String, String) -> Unit) {
+        val naslov = p.osnova.removePrefix("https://")
+        shrani = {
+            // Isti zapis kot HubPairing (control_token, odtis, seznam seznanitev).
+            app.getSharedPreferences(HubPairing.PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putString(HubPairing.KEY_CONTROL_TOKEN, zeton).putString(HubTls.KEY_HUB_FP, p.odtis)
+                .putString("hub_url", "wss://$naslov/cast/ws").putString("hub_ticket_path", "/cast/ticket").apply()
+            Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
+        }
+        odprte = emptyList()
+        preklici(prijave - p)
+        dovoljena(naslov, p.odtis.take(16).chunked(4).joinToString(" "))
+    }
+
     private fun prijavi(app: Context, naslovHuba: String, idNaprave: String, ime: String, koda: String): Prijava? = try {
         val osnova = HubPairing.httpBase(naslovHuba)
         val skrivnost = PrijavnaKoda.skrivnost(16)
         val prevzem = PrijavnaKoda.skrivnost(24)
-        // Prva zahteva sprejme potrdilo in si ga zapomni; vse naslednje so pripete nanj.
+        // Prva zahteva sprejme potrdilo in si ga zapomni (izziv kode je vezan nanj); vse naslednje so pripete.
         val (g, zaupnik) = HubTls.okhttp(graditelj(), null)
-        val (status, o) = if (!osnova.startsWith("https://")) 0 to JSONObject() else post(g.build(), "$osnova/cast/pair/qr/start", JSONObject()
-            .put("device_id", idNaprave).put("name", ime).put("platform", HubKrmilnik.platforma(app))
-            .put("secret_sha256", PrijavnaKoda.sha256(skrivnost)).put("poll_secret", prevzem)
-            .put("code_sha256", PrijavnaKoda.sha256(koda)))
-        val qrId = o.optString("qr_id")
+        if (osnova.startsWith("https://")) post(g.build(), "$osnova/cast/pair/qr/odprto", JSONObject())
         val odtis = zaupnik.videni.orEmpty().lowercase()
-        if (status != 200 || qrId.isEmpty() || odtis.isEmpty()) null else Prijava(osnova, odtis,
-            JSONObject().put("qr_id", qrId).put("device_id", idNaprave).put("poll_secret", prevzem),
-            skrivnost, qrId, o.optLong("expires_in_seconds", 300), HubTls.okhttp(graditelj(), odtis).first.build())
+        if (odtis.isEmpty()) null else {
+            val odjemalec = HubTls.okhttp(graditelj(), odtis).first.build()
+            val izziv = IzzivKode(koda, idNaprave, odtis)
+            val (status, o) = post(odjemalec, "$osnova/cast/pair/qr/start", JSONObject()
+                .put("device_id", idNaprave).put("name", ime).put("platform", HubKrmilnik.platforma(app))
+                .put("secret_sha256", PrijavnaKoda.sha256(skrivnost)).put("poll_secret", prevzem)
+                .put("pake_pb", izziv.pb))
+            val qrId = o.optString("qr_id")
+            if (status != 200 || qrId.isEmpty()) null else Prijava(osnova, odtis,
+                JSONObject().put("qr_id", qrId).put("device_id", idNaprave).put("poll_secret", prevzem),
+                skrivnost, qrId, o.optLong("expires_in_seconds", 300), odjemalec, izziv)
+        }
     } catch (e: Exception) {
         Log.i(TAG, "Sredisce ni sprejelo prijave: ${e.javaClass.simpleName}")
         null

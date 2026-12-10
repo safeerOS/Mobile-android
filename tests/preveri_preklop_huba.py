@@ -18,6 +18,10 @@ preverbe = {
         and "odtis == null) return" in sprejemnik,
     "sprejemnik se zazene tudi samo s pripetim odtisom": "control_token" not in sprejemnik.split("fun jeSeznanjen")[1].split("fun zagotovi")[0],
 }
+lastna = (mapa / "link/LastnaKoda.kt").read_text(encoding="utf-8")
+preverbe["lastna koda ne gre po omrezju, niti zgoscena"] = "code_sha256" not in lastna and '"pake_pb"' in lastna
+preverbe["odtis se izve pred prijavo"] = "/cast/pair/qr/odprto" in lastna
+preverbe["zeton brez dokaza kode le od sredisca iz QR"] = "!p.izziv.preverjeno && p !== prva" in lastna
 # Oglas brez poti za vstopnico da staro pot, ki je nobeno sredisce ne streze (404, 10. 12. 2026).
 preverbe["stara pot vstopnice se preslika v /cast/ticket"] = re.search(
     r'fun ticketPath\(\)[^\n]*"/api/auth/ws-ticket"[^\n]*"/cast/ticket"', klient)
