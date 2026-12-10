@@ -1880,6 +1880,9 @@
 
   /** Ali je iskanje sprozil gumb za povezavo; takrat gremo naprej brez novega klika. */
   var povezujemPoIskanju = false;
+  // Vnos kode je viden vedno: koda, vtipkana pred zacetkom prijave, pocaka na odgovor gostitelja.
+  var prijavaTece = false;
+  var cakajocaKoda = "";
 
   window.safeerLinkOdziv = function (vrsta, podatki) {
     try {
@@ -1916,6 +1919,7 @@
             if (most) most.seznani();
           }
         } else {
+          cakajocaKoda = "";
           povezujemPoIskanju = false;
           besedilo("opombaIskanje", t("niNajden"));
           besedilo("opombaSeznanitev", t("niNajden"));
@@ -1955,8 +1959,14 @@
           pokazi("vnosKodeBlok", true);
           besedilo("opombaSeznanitev", "");
           var vnos = el("vnosKode");
-          if (vnos) { vnos.value = ""; try { vnos.focus(); } catch (e) {} }
+          prijavaTece = true;
+          if (cakajocaKoda) {
+            besedilo("opombaSeznanitev", t("preverjamKodo"));
+            most.potrdiKodo(cakajocaKoda);
+            cakajocaKoda = "";
+          } else if (vnos) { vnos.value = ""; try { vnos.focus(); } catch (e) {} }
         } else {
+          cakajocaKoda = "";
           pokazi("vnosKodeBlok", false);
           pokazi("kodaBlok", true);
           besedilo("kodaStevilke", String((podatki && podatki.koda) || "------"));
@@ -1968,7 +1978,7 @@
           : (razlog === "prijava_ne_obstaja" ? "napPrijavaPotekla" : "napNapacnaKoda");
         besedilo("opombaSeznanitev", t(kljucNapake));
         if (razlog === "prevec_poskusov" || razlog === "prijava_ne_obstaja") {
-          pokazi("vnosKodeBlok", false);
+          prijavaTece = false;
           pokazi("gumbSeznani", true);
           var gz = el("gumbSeznani");
           if (gz) gz.disabled = false;
@@ -1985,7 +1995,9 @@
           poveziSe();
         } else {
           pokazi("kodaBlok", false);
-          pokazi("vnosKodeBlok", false);
+          prijavaTece = false;
+          cakajocaKoda = "";
+          pokazi("vnosKodeBlok", true);
           pokazi("gumbSeznani", true);
           besedilo("opombaSeznanitev", t("niPotrjeno"));
         }
@@ -2485,7 +2497,13 @@
         return;
       }
       besedilo("opombaSeznanitev", t("preverjamKodo"));
-      if (most && most.potrdiKodo) most.potrdiKodo(koda);
+      if (prijavaTece) {
+        if (most && most.potrdiKodo) most.potrdiKodo(koda);
+        return;
+      }
+      cakajocaKoda = koda;
+      var gs = el("gumbSeznani");
+      if (gs) gs.click();
     });
 
     var vnosKode = el("vnosKode");
