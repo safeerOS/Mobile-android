@@ -31,5 +31,9 @@ fun main() {
     check(PrijavnaKoda.izberi(vsa) { it.contains("//c/") } == "wss://c/cast/ws") { "NAPAKA izbira odprtega" }
     check(PrijavnaKoda.izberi(vsa) { true } == "wss://a/cast/ws") { "NAPAKA trenutno ima prednost" }
     check(PrijavnaKoda.izberi(vsa) { false } == "wss://a/cast/ws") { "NAPAKA brez odprtega ostane trenutno" }
+    // QR sprejme le naprava, ki je na istem srediscu: kaze izvoljeno (prioriteta, nato id), ne prvega najdenega.
+    fun hub(id: String, prio: Int) = com.safeer.mobile.browser.cast.IzvolitevHuba.Kandidat(id, prio, "wss://$id/cast/ws")
+    val zaQr = PrijavnaKoda.zaQr(listOf(hub("telefon", 20), hub("pc-b", 80), hub("pc-a", 80)), "wss://staro/cast/ws")
+    check(zaQr == listOf("pc-a", "pc-b", "telefon", "staro").map { "wss://$it/cast/ws" }) { "NAPAKA za QR: $zaQr" }
     println("PrijavnaKodaTest: OK")
 }

@@ -30,7 +30,11 @@ object LastnaKoda {
     /** Dovoljena prijava, ki caka na potrditev na tem telefonu. */
     @Volatile private var shrani: (() -> Unit)? = null
 
+    /** Zaporedna stevilka; [prekini] jo poveca, zato se z njo pozna preklic med iskanjem sredisc. */
+    fun stanje(): Int = seja
+
     /** Opusti kodo in to pove srediscem, da prijave ne visijo do poteka. */
+    @Synchronized
     fun prekini() {
         seja++
         shrani = null
@@ -69,9 +73,9 @@ object LastnaKoda {
             try {
                 val koda = PrijavnaKoda.sestMestna()
                 val prijave = sredisca.mapNotNull { prijavi(app, it, idNaprave, ime, koda) }
-                if (moja != seja) { preklici(prijave); return@Thread }
-                if (prijave.isEmpty()) { konec("povezava_ni_uspela"); return@Thread }
-                odprte = prijave
+                if (prijave.isEmpty()) { if (moja == seja) konec("povezava_ni_uspela"); return@Thread }
+                val velja = synchronized(this) { (moja == seja).also { if (it) odprte = prijave } }
+                if (!velja) { preklici(prijave); return@Thread }
                 val prva = prijave.first()
                 pokazi(koda, PrijavnaKoda.svg(PrijavnaKoda.povezava(prva.qrId, prva.skrivnost, prva.odtis, prva.osnova.removePrefix("https://"))))
                 val rok = android.os.SystemClock.elapsedRealtime() + prijave.maxOf { it.velja }.coerceIn(60, 300) * 1000
@@ -99,7 +103,7 @@ object LastnaKoda {
                                 // Lazno sredisce lahko sporoci »odobreno«: verjamemo le z dokazom kode ali skrivnosti iz QR.
                                 if (!p.izziv.zaupaZetonu(s.optString("qr_dokaz"), p.skrivnost)) continue
                                 if (moja != seja || !konecCakanja.compareAndSet(false, true)) return@Thread
-                                sprejmi(app, p, zeton, prijave, dovoljena)
+                                sprejmi(app, moja, p, zeton, prijave, dovoljena)
                             } catch (_: java.io.IOException) {
                                 continue
                             } catch (e: Exception) {
@@ -118,16 +122,20 @@ object LastnaKoda {
         }, "safeer-lastna-koda").apply { isDaemon = true }.start()
     }
 
-    private fun sprejmi(app: Context, p: Prijava, zeton: String, prijave: List<Prijava>, dovoljena: (String, String) -> Unit) {
+    private fun sprejmi(app: Context, moja: Int, p: Prijava, zeton: String, prijave: List<Prijava>, dovoljena: (String, String) -> Unit) {
         val naslov = p.osnova.removePrefix("https://")
-        shrani = {
+        val zapis = {
             // Isti zapis kot HubPairing (control_token, odtis, seznam seznanitev).
             app.getSharedPreferences(HubPairing.PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putString(HubPairing.KEY_CONTROL_TOKEN, zeton).putString(HubTls.KEY_HUB_FP, p.odtis)
                 .putString("hub_url", "wss://$naslov/cast/ws").putString("hub_ticket_path", "/cast/ticket").apply()
             Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
         }
-        odprte = emptyList()
+        synchronized(this) {
+            if (moja != seja) return
+            shrani = zapis
+            odprte = emptyList()
+        }
         preklici(prijave - p)
         dovoljena(naslov, p.odtis.take(16).chunked(4).joinToString(" "))
     }

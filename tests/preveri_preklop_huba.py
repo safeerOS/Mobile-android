@@ -29,6 +29,15 @@ preverbe["po seznanitvi se stanje prebere na novo"] = "osveziStanje()" in uspeh
 # Oglas brez poti za vstopnico da staro pot, ki je nobeno sredisce ne streze (404, 10. 12. 2026).
 preverbe["stara pot vstopnice se preslika v /cast/ticket"] = re.search(
     r'fun ticketPath\(\)[^\n]*"/api/auth/ws-ticket"[^\n]*"/cast/ticket"', klient)
+# Preklic med iskanjem sredisc in tik pred sprejemom mora obveljati.
+most = (mapa / "link/LinkMost.kt").read_text(encoding="utf-8")
+moja = most.split("fun mojaKoda()")[1].split("fun potrdiMojoKodo")[0]
+preverbe["preklic med iskanjem sredisc obvelja"] = "ob != LastnaKoda.stanje()" in moja
+preverbe["preklic in sprejem sta pod isto kljucavnico"] = re.search(
+    r"@Synchronized\s+fun prekini[\s\S]*synchronized\(this\) \{\s+if \(moja != seja\)[^\n]*\n\s+shrani =", lastna)
+# Odprto sredisce (nepreverjen odgovor) se shrani sele po uspeli seznanitvi.
+seznani = most.split("fun seznani()")[1].split("fun potrdiKodo")[0]
+preverbe["sredisce se shrani sele po seznanitvi"] = 'putString("hub_url"' not in seznani
 for opis, ok in preverbe.items():
     print("  OK  " if ok else "  NAPAKA", opis)
 sys.exit(0 if all(preverbe.values()) else 1)

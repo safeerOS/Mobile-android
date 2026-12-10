@@ -36,7 +36,7 @@ python3 "$TEST_DIR/preveri_nastavitve.py"
 python3 "$TEST_DIR/preveri_seznanitev.py"
 python3 "$TEST_DIR/preveri_preklop_huba.py"
 # Koda, ki jo telefon pokaze ob seznanitvi (QR in 6 mest): bralnik QR jo mora prebrati.
-"$KOTLINC" -cp "$PROJECT_DIR/libs/zxing-core-3.5.3.jar" "$SOURCE_DIR/link/PrijavnaKoda.kt" "$TEST_DIR/PrijavnaKodaTest.kt" -include-runtime -d "$TEST_OUTPUT/prijavna-koda.jar"
+"$KOTLINC" -cp "$PROJECT_DIR/libs/zxing-core-3.5.3.jar" "$SOURCE_DIR/link/PrijavnaKoda.kt" "$SOURCE_DIR/cast/IzvolitevHuba.kt" "$TEST_DIR/PrijavnaKodaTest.kt" -include-runtime -d "$TEST_OUTPUT/prijavna-koda.jar"
 java -cp "$TEST_OUTPUT/prijavna-koda.jar:$PROJECT_DIR/libs/zxing-core-3.5.3.jar" com.safeer.mobile.browser.link.PrijavnaKodaTestKt
 "$KOTLINC" "$SOURCE_DIR/UrlSanitizer.kt" "$SOURCE_DIR/AuthenticationPages.kt" "$TEST_DIR/LoginPolicyTest.kt" -include-runtime -d "$TEST_OUTPUT/login.jar"
 java -jar "$TEST_OUTPUT/login.jar"

@@ -224,7 +224,6 @@ class LinkMost(
             Thread {
                 val izbrano = PrijavnaKoda.izberi(sredisca) { HubPairing.imaOdprtoKodo(it) == true }
                 if (izbrano.isNotBlank() && izbrano != naslov) {
-                    nastavitve().edit().putString("hub_url", izbrano).apply()
                     odziv("izbranoSredisce", izbrano)
                 }
                 dejavnost.runOnUiThread { zacniSeznanitev(izbrano.ifBlank { naslov }) }
@@ -232,11 +231,15 @@ class LinkMost(
         }
     }
 
+    /** Sredisce tekoce seznanitve s kodo. */
+    @Volatile private var cakaNaslov = ""
+
     private fun zacniSeznanitev(naslov: String) {
         try {
             HubPairing.pair(
                 dejavnost, naslov, ime(), "Safeer (" + android.os.Build.MODEL + ")",
                 { nacin, koda ->
+                    cakaNaslov = naslov
                     odziv("nacin", JSONObject().apply {
                         put("nacin", nacin)
                         put("koda", koda)
@@ -255,6 +258,8 @@ class LinkMost(
         try {
             HubPairing.potrdiKodo(dejavnost, koda, ime()) { uspelo, razlog ->
                 if (uspelo) {
+                    // Sredisce shranimo sele zdaj: »odprto« je povedalo brez preverjanja.
+                    if (cakaNaslov.isNotBlank()) nastavitve().edit().putString("hub_url", cakaNaslov).apply()
                     LastnaKoda.prekini()
                     odziv("seznanitev", true)
                 } else {
@@ -272,11 +277,20 @@ class LinkMost(
     @JavascriptInterface
     fun mojaKoda() {
         // Tudi brez znanega sredisca (po »Pozabi«): poiscemo vsa v omrezju.
-        vsaSredisca(hubUrl()) { sredisca ->
+        LastnaKoda.prekini()
+        val ob = LastnaKoda.stanje()
+        val trenutno = hubUrl()
+        dejavnost.runOnUiThread {
+            HubDiscovery.poisciVse(dejavnost) { najdena ->
+            if (ob != LastnaKoda.stanje()) return@poisciVse
+            val sredisca = PrijavnaKoda.zaQr(najdena.map {
+                com.safeer.mobile.browser.cast.IzvolitevHuba.Kandidat(it.id, it.prioriteta, it.naslov)
+            }, trenutno)
             LastnaKoda.zacni(dejavnost, sredisca, ime(), imeNaprave(),
                 { koda, svg -> odziv("mojaKoda", JSONObject().put("koda", koda).put("svg", svg)) },
                 { kje, odtis -> odziv("mojaKodaPotrdi", JSONObject().put("naslov", kje).put("odtis", odtis)) },
                 { razlog -> odziv("mojaKodaNi", JSONObject().put("razlog", razlog)) })
+            }
         }
     }
 

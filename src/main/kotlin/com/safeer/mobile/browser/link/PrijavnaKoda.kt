@@ -1,6 +1,7 @@
 package com.safeer.mobile.browser.link
 
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.safeer.mobile.browser.cast.IzvolitevHuba
 import com.google.zxing.qrcode.encoder.Encoder
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -24,6 +25,14 @@ object PrijavnaKoda {
     /** Vsa sredisca, ki jih velja poskusiti: trenutno najprej, brez praznih in podvojenih, najvec 6. */
     fun sredisca(trenutno: String, najdena: List<String>): List<String> =
         (listOf(trenutno) + najdena).filter { it.isNotBlank() }.distinct().take(6)
+
+    /**
+     * Sredisca za lastno kodo: QR kaze na prvo, napravo pa sprejme le nekdo, ki je na istem srediscu - zato izvoljeno
+     * naprej (isti vrstni red kot [IzvolitevHuba]), shranjeni naslov zadnji.
+     */
+    fun zaQr(najdena: List<IzvolitevHuba.Kandidat>, trenutno: String): List<String> =
+        (najdena.sortedWith { a, b -> if (IzvolitevHuba.jePred(a, b)) -1 else if (IzvolitevHuba.jePred(b, a)) 1 else 0 }
+            .map { it.naslov } + trenutno).filter { it.isNotBlank() }.distinct().take(6)
 
     /** Za vtipkano kodo: prvo sredisce, ki ravno kaze kodo; ce ga ni, ostane prvo (trenutno). */
     fun izberi(sredisca: List<String>, kazeKodo: (String) -> Boolean): String =
