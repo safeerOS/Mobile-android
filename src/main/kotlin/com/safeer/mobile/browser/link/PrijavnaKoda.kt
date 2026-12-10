@@ -21,6 +21,14 @@ object PrijavnaKoda {
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
+    /** Vsa sredisca, ki jih velja poskusiti: trenutno najprej, brez praznih in podvojenih, najvec 6. */
+    fun sredisca(trenutno: String, najdena: List<String>): List<String> =
+        (listOf(trenutno) + najdena).filter { it.isNotBlank() }.distinct().take(6)
+
+    /** Za vtipkano kodo: prvo sredisce, ki ravno kaze kodo; ce ga ni, ostane prvo (trenutno). */
+    fun izberi(sredisca: List<String>, kazeKodo: (String) -> Boolean): String =
+        sredisca.firstOrNull(kazeKodo) ?: sredisca.firstOrNull().orEmpty()
+
     /** QR kot SVG (crni kvadratki na beli podlagi, 4 kvadratki roba). */
     fun svg(besedilo: String): String {
         val m = Encoder.encode(besedilo, ErrorCorrectionLevel.M).matrix

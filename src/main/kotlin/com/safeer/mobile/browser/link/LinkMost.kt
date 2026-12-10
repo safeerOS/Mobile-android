@@ -201,6 +201,20 @@ class LinkMost(
             napaka("hub_ni_znan", "Hub ni znan. Najprej ga poisci.")
             return
         }
+        // Koda je lahko na katerikoli napravi: seznanimo se s srediscem, ki jo ravno kaze.
+        vsaSredisca(naslov) { sredisca ->
+            Thread {
+                val izbrano = PrijavnaKoda.izberi(sredisca) { HubPairing.imaOdprtoKodo(it) == true }
+                if (izbrano.isNotBlank() && izbrano != naslov) {
+                    nastavitve().edit().putString("hub_url", izbrano).apply()
+                    odziv("izbranoSredisce", izbrano)
+                }
+                dejavnost.runOnUiThread { zacniSeznanitev(izbrano.ifBlank { naslov }) }
+            }.start()
+        }
+    }
+
+    private fun zacniSeznanitev(naslov: String) {
         try {
             HubPairing.pair(
                 dejavnost, naslov, ime(), "Safeer (" + android.os.Build.MODEL + ")",
@@ -241,14 +255,28 @@ class LinkMost(
     fun mojaKoda() {
         val naslov = hubUrl()
         if (naslov.isBlank()) return
-        LastnaKoda.zacni(dejavnost, naslov, ime(), imeNaprave(),
-            { koda, svg -> odziv("mojaKoda", JSONObject().put("koda", koda).put("svg", svg)) },
-            { uspelo, razlog ->
-                if (uspelo) {
-                    HubPairing.prekini()
-                    odziv("seznanitev", true)
-                } else odziv("mojaKodaNi", JSONObject().put("razlog", razlog))
-            })
+        vsaSredisca(naslov) { sredisca ->
+            LastnaKoda.zacni(dejavnost, sredisca, ime(), imeNaprave(),
+                { koda, svg -> odziv("mojaKoda", JSONObject().put("koda", koda).put("svg", svg)) },
+                { kje, odtis -> odziv("mojaKodaPotrdi", JSONObject().put("naslov", kje).put("odtis", odtis)) },
+                { razlog -> odziv("mojaKodaNi", JSONObject().put("razlog", razlog)) })
+        }
+    }
+
+    /** Odgovor na »Povežem?« po tem, ko je druga naprava vpisala kodo telefona. */
+    @JavascriptInterface
+    fun potrdiMojoKodo(da: Boolean) {
+        if (LastnaKoda.potrdi(da)) {
+            HubPairing.prekini()
+            odziv("seznanitev", true)
+        }
+    }
+
+    /** Omrezje brez enega sredisca: trenutno in vsa druga, ki se ta hip oglasajo. */
+    private fun vsaSredisca(trenutno: String, naprej: (List<String>) -> Unit) {
+        dejavnost.runOnUiThread {
+            HubDiscovery.poisciVse(dejavnost) { najdena -> naprej(PrijavnaKoda.sredisca(trenutno, najdena.map { it.naslov })) }
+        }
     }
 
     /** »Vpiši kodo druge naprave«: dovoli napravo, ki kaze svojo 6-mestno kodo. */

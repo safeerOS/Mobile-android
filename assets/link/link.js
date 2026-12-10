@@ -1067,22 +1067,22 @@
   }
 
   var BESEDILA_KODA = {
-    sl: { mojaKodaOpis: "Ali pa na napravi, ki je že v Safeer Linku, poskeniraj to kodo QR ali vpiši 6 številk.", novaKoda: "Nova koda",
+    sl: { mojaPovezem: "Povežem to napravo s Safeer Linkom na {naslov}? Odtis: {odtis}", ne: "Ne", mojaKodaOpis: "Ali pa na napravi, ki je že v Safeer Linku, poskeniraj to kodo QR ali vpiši 6 številk.", novaKoda: "Nova koda",
       pripravljamKodo: "Pripravljam kodo …", kodaNiNaVoljo: "Kode ni bilo mogoče pripraviti. Preveri, da je Safeer Link na drugi napravi vklopljen.",
       kodaDrugeNaslov: "Vpiši kodo druge naprave", kodaDrugeUspela: "Povezano: {ime}", kodaDrugeNi: "Kode ni bilo mogoče potrditi. Preveri številke." },
-    en: { mojaKodaOpis: "Or, on a device already in Safeer Link, scan this QR code or enter the 6 digits.", novaKoda: "New code",
+    en: { mojaPovezem: "Connect this device to the Safeer Link at {naslov}? Fingerprint: {odtis}", ne: "No", mojaKodaOpis: "Or, on a device already in Safeer Link, scan this QR code or enter the 6 digits.", novaKoda: "New code",
       pripravljamKodo: "Preparing the code …", kodaNiNaVoljo: "The code could not be prepared. Check that Safeer Link is on on the other device.",
       kodaDrugeNaslov: "Enter another device's code", kodaDrugeUspela: "Connected: {ime}", kodaDrugeNi: "The code could not be confirmed. Check the digits." },
-    de: { mojaKodaOpis: "Oder auf einem Gerät, das schon in Safeer Link ist: diesen QR-Code scannen oder die 6 Ziffern eingeben.", novaKoda: "Neuer Code",
+    de: { mojaPovezem: "Dieses Gerät mit dem Safeer Link unter {naslov} verbinden? Fingerabdruck: {odtis}", ne: "Nein", mojaKodaOpis: "Oder auf einem Gerät, das schon in Safeer Link ist: diesen QR-Code scannen oder die 6 Ziffern eingeben.", novaKoda: "Neuer Code",
       pripravljamKodo: "Code wird vorbereitet …", kodaNiNaVoljo: "Der Code konnte nicht erstellt werden. Prüfe, ob Safeer Link auf dem anderen Gerät eingeschaltet ist.",
       kodaDrugeNaslov: "Code eines anderen Geräts eingeben", kodaDrugeUspela: "Verbunden: {ime}", kodaDrugeNi: "Der Code konnte nicht bestätigt werden. Prüfe die Ziffern." },
-    es: { mojaKodaOpis: "O, en un dispositivo que ya está en Safeer Link, escanea este código QR o introduce los 6 dígitos.", novaKoda: "Nuevo código",
+    es: { mojaPovezem: "¿Conectar este dispositivo al Safeer Link en {naslov}? Huella: {odtis}", ne: "No", mojaKodaOpis: "O, en un dispositivo que ya está en Safeer Link, escanea este código QR o introduce los 6 dígitos.", novaKoda: "Nuevo código",
       pripravljamKodo: "Preparando el código …", kodaNiNaVoljo: "No se pudo preparar el código. Comprueba que Safeer Link esté activado en el otro dispositivo.",
       kodaDrugeNaslov: "Introducir el código de otro dispositivo", kodaDrugeUspela: "Conectado: {ime}", kodaDrugeNi: "No se pudo confirmar el código. Comprueba los dígitos." },
-    fr: { mojaKodaOpis: "Ou, sur un appareil déjà dans Safeer Link, scannez ce code QR ou saisissez les 6 chiffres.", novaKoda: "Nouveau code",
+    fr: { mojaPovezem: "Connecter cet appareil au Safeer Link à l’adresse {naslov} ? Empreinte : {odtis}", ne: "Non", mojaKodaOpis: "Ou, sur un appareil déjà dans Safeer Link, scannez ce code QR ou saisissez les 6 chiffres.", novaKoda: "Nouveau code",
       pripravljamKodo: "Préparation du code …", kodaNiNaVoljo: "Impossible de préparer le code. Vérifiez que Safeer Link est activé sur l'autre appareil.",
       kodaDrugeNaslov: "Saisir le code d'un autre appareil", kodaDrugeUspela: "Connecté : {ime}", kodaDrugeNi: "Impossible de confirmer le code. Vérifiez les chiffres." },
-    it: { mojaKodaOpis: "Oppure, su un dispositivo già in Safeer Link, scansiona questo codice QR o inserisci le 6 cifre.", novaKoda: "Nuovo codice",
+    it: { mojaPovezem: "Collegare questo dispositivo al Safeer Link su {naslov}? Impronta: {odtis}", ne: "No", mojaKodaOpis: "Oppure, su un dispositivo già in Safeer Link, scansiona questo codice QR o inserisci le 6 cifre.", novaKoda: "Nuovo codice",
       pripravljamKodo: "Preparazione del codice …", kodaNiNaVoljo: "Impossibile preparare il codice. Controlla che Safeer Link sia attivo sull'altro dispositivo.",
       kodaDrugeNaslov: "Inserisci il codice di un altro dispositivo", kodaDrugeUspela: "Collegato: {ime}", kodaDrugeNi: "Impossibile confermare il codice. Controlla le cifre." }
   };
@@ -1893,6 +1893,17 @@
         besedilo("opombaMojaKoda", t("kodaVelja"));
         return;
       }
+      if (vrsta === "izbranoSredisce") {
+        besedilo("naslovHuba", prijaznaHisa(podatki));
+        return;
+      }
+      if (vrsta === "mojaKodaPotrdi") {
+        besedilo("mojaPotrditevOpis", t("mojaPovezem").replace("{naslov}", podatki.naslov).replace("{odtis}", podatki.odtis));
+        pokazi("mojaPotrditev", true);
+        var mp = el("mojaPotrditev");
+        if (mp && mp.scrollIntoView) mp.scrollIntoView({ block: "center" });
+        return;
+      }
       if (vrsta === "mojaKodaNi") {
         // Potekla koda se obnovi sama; ob napaki pokazemo razlog in gumb.
         if (podatki.razlog === "qr_potekla" && mojaKodaTece) { zacniMojoKodo(); return; }
@@ -2518,6 +2529,8 @@
     }
 
     naKlik("gumbNovaKoda", zacniMojoKodo);
+    naKlik("gumbMojaDa", function () { pokazi("mojaPotrditev", false); if (most && most.potrdiMojoKodo) most.potrdiMojoKodo(true); });
+    naKlik("gumbMojaNe", function () { pokazi("mojaPotrditev", false); if (most && most.potrdiMojoKodo) most.potrdiMojoKodo(false); zacniMojoKodo(); });
     naKlik("gumbKodaDruge", function () {
       var vnos = el("vnosKodeDruge");
       var koda = vnos ? String(vnos.value || "").replace(/\D/g, "") : "";

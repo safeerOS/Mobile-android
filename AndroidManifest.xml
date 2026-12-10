@@ -150,7 +150,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="safeer" android:host="link" android:path="/qr" />
             </intent-filter>
-            <intent-filter android:autoVerify="true">
+            <intent-filter android:autoVerify="true" android:label="Safeer Link">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />

@@ -25,5 +25,11 @@ fun main() {
     }
     val prebrano = QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(n * m, n * m, tocke)))).text
     check(prebrano == povezava) { "NAPAKA QR: $prebrano" }
+    // Brez enega sredisca: trenutno najprej, brez podvojenih; za vtipkano kodo tisto, ki ravno kaze kodo.
+    val vsa = PrijavnaKoda.sredisca("wss://a/cast/ws", listOf("wss://b/cast/ws", "wss://a/cast/ws", "", "wss://c/cast/ws"))
+    check(vsa == listOf("wss://a/cast/ws", "wss://b/cast/ws", "wss://c/cast/ws")) { "NAPAKA sredisca: $vsa" }
+    check(PrijavnaKoda.izberi(vsa) { it.contains("//c/") } == "wss://c/cast/ws") { "NAPAKA izbira odprtega" }
+    check(PrijavnaKoda.izberi(vsa) { true } == "wss://a/cast/ws") { "NAPAKA trenutno ima prednost" }
+    check(PrijavnaKoda.izberi(vsa) { false } == "wss://a/cast/ws") { "NAPAKA brez odprtega ostane trenutno" }
     println("PrijavnaKodaTest: OK")
 }
