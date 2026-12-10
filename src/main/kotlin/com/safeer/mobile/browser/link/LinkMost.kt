@@ -223,6 +223,7 @@ class LinkMost(
         try {
             HubPairing.potrdiKodo(dejavnost, koda, ime()) { uspelo, razlog ->
                 if (uspelo) {
+                    LastnaKoda.prekini()
                     odziv("seznanitev", true)
                 } else {
                     odziv("kodaNiSprejeta", JSONObject().apply {
@@ -235,9 +236,33 @@ class LinkMost(
         }
     }
 
+    /** Telefon pokaze svojo QR in 6-mestno kodo; dovoli ga naprava, ki je ze v Safeer Linku. */
+    @JavascriptInterface
+    fun mojaKoda() {
+        val naslov = hubUrl()
+        if (naslov.isBlank()) return
+        LastnaKoda.zacni(dejavnost, naslov, ime(), imeNaprave(),
+            { koda, svg -> odziv("mojaKoda", JSONObject().put("koda", koda).put("svg", svg)) },
+            { uspelo, razlog ->
+                if (uspelo) {
+                    HubPairing.prekini()
+                    odziv("seznanitev", true)
+                } else odziv("mojaKodaNi", JSONObject().put("razlog", razlog))
+            })
+    }
+
+    /** »Vpiši kodo druge naprave«: dovoli napravo, ki kaze svojo 6-mestno kodo. */
+    @JavascriptInterface
+    fun odobriKodoDruge(koda: String) {
+        HubPairing.odobriKodo(dejavnost, koda) { uspelo, imeAliRazlog ->
+            odziv("kodaDruge", JSONObject().put("uspelo", uspelo).put("besedilo", imeAliRazlog))
+        }
+    }
+
     /** Uporabnik je vnos kode opustil. */
     @JavascriptInterface
     fun prekiniSeznanitev() {
+        LastnaKoda.prekini()
         try {
             HubPairing.prekini()
         } catch (e: Throwable) {
@@ -842,6 +867,7 @@ class LinkMost(
     /** Zapre Safeer Link in prekine povezavo -- brez odprte povezave ni prometa. */
     @JavascriptInterface
     fun zapri() {
+        LastnaKoda.prekini()
         try { odjemalec?.disconnect() } catch (_: Throwable) {}
         odjemalec = null
         dejavnost.runOnUiThread { zapriZaslon() }

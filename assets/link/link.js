@@ -1066,6 +1066,37 @@
     return niz;
   }
 
+  var BESEDILA_KODA = {
+    sl: { mojaKodaOpis: "Ali pa na napravi, ki je že v Safeer Linku, poskeniraj to kodo QR ali vpiši 6 številk.", novaKoda: "Nova koda",
+      pripravljamKodo: "Pripravljam kodo …", kodaNiNaVoljo: "Kode ni bilo mogoče pripraviti. Preveri, da je Safeer Link na drugi napravi vklopljen.",
+      kodaDrugeNaslov: "Vpiši kodo druge naprave", kodaDrugeUspela: "Povezano: {ime}", kodaDrugeNi: "Kode ni bilo mogoče potrditi. Preveri številke." },
+    en: { mojaKodaOpis: "Or, on a device already in Safeer Link, scan this QR code or enter the 6 digits.", novaKoda: "New code",
+      pripravljamKodo: "Preparing the code …", kodaNiNaVoljo: "The code could not be prepared. Check that Safeer Link is on on the other device.",
+      kodaDrugeNaslov: "Enter another device's code", kodaDrugeUspela: "Connected: {ime}", kodaDrugeNi: "The code could not be confirmed. Check the digits." },
+    de: { mojaKodaOpis: "Oder auf einem Gerät, das schon in Safeer Link ist: diesen QR-Code scannen oder die 6 Ziffern eingeben.", novaKoda: "Neuer Code",
+      pripravljamKodo: "Code wird vorbereitet …", kodaNiNaVoljo: "Der Code konnte nicht erstellt werden. Prüfe, ob Safeer Link auf dem anderen Gerät eingeschaltet ist.",
+      kodaDrugeNaslov: "Code eines anderen Geräts eingeben", kodaDrugeUspela: "Verbunden: {ime}", kodaDrugeNi: "Der Code konnte nicht bestätigt werden. Prüfe die Ziffern." },
+    es: { mojaKodaOpis: "O, en un dispositivo que ya está en Safeer Link, escanea este código QR o introduce los 6 dígitos.", novaKoda: "Nuevo código",
+      pripravljamKodo: "Preparando el código …", kodaNiNaVoljo: "No se pudo preparar el código. Comprueba que Safeer Link esté activado en el otro dispositivo.",
+      kodaDrugeNaslov: "Introducir el código de otro dispositivo", kodaDrugeUspela: "Conectado: {ime}", kodaDrugeNi: "No se pudo confirmar el código. Comprueba los dígitos." },
+    fr: { mojaKodaOpis: "Ou, sur un appareil déjà dans Safeer Link, scannez ce code QR ou saisissez les 6 chiffres.", novaKoda: "Nouveau code",
+      pripravljamKodo: "Préparation du code …", kodaNiNaVoljo: "Impossible de préparer le code. Vérifiez que Safeer Link est activé sur l'autre appareil.",
+      kodaDrugeNaslov: "Saisir le code d'un autre appareil", kodaDrugeUspela: "Connecté : {ime}", kodaDrugeNi: "Impossible de confirmer le code. Vérifiez les chiffres." },
+    it: { mojaKodaOpis: "Oppure, su un dispositivo già in Safeer Link, scansiona questo codice QR o inserisci le 6 cifre.", novaKoda: "Nuovo codice",
+      pripravljamKodo: "Preparazione del codice …", kodaNiNaVoljo: "Impossibile preparare il codice. Controlla che Safeer Link sia attivo sull'altro dispositivo.",
+      kodaDrugeNaslov: "Inserisci il codice di un altro dispositivo", kodaDrugeUspela: "Collegato: {ime}", kodaDrugeNi: "Impossibile confermare il codice. Controlla le cifre." }
+  };
+
+  // Lastna koda tece, dokler je zaslon za seznanitev viden.
+  var mojaKodaTece = false;
+  function zacniMojoKodo() {
+    if (!most || !most.mojaKoda) return;
+    mojaKodaTece = true;
+    pokazi("gumbNovaKoda", false);
+    besedilo("opombaMojaKoda", t("pripravljamKodo"));
+    most.mojaKoda();
+  }
+
   function prevediStran() {
     document.documentElement.lang = jezik;
     var vsi = document.querySelectorAll("[data-t]");
@@ -1229,6 +1260,10 @@
       dostopNe: "Questo dispositivo non può controllare questo telefono. Può comunque inviargli pagine, testi e file."
     }
   };
+  for (var _j in BESEDILA_KODA) {
+    for (var _k in BESEDILA_KODA[_j]) BESEDILA[_j][_k] = BESEDILA_KODA[_j][_k];
+  }
+
   for (var _jezik in BESEDILA_HUB) {
     if (!BESEDILA[_jezik]) BESEDILA[_jezik] = {};
     for (var _kljuc in BESEDILA_HUB[_jezik]) BESEDILA[_jezik][_kljuc] = BESEDILA_HUB[_jezik][_kljuc];
@@ -1403,6 +1438,8 @@
     pokazi("zaslonBrezHuba", brezHuba);
     pokazi("zaslonPreseljen", !tuSredisce && stanje.preseljen);
     pokazi("zaslonSeznanitev", caka);
+    if (caka && !mojaKodaTece) zacniMojoKodo();
+    if (!caka) mojaKodaTece = false;
     pokazi("zaslonPovezan", !samoSredisce && !brezHuba && !caka && !stanje.preseljen);
     pokazi("gumbPozabi", !tuSredisce && !brezHuba && !caka && !!(most && most.pozabiNapravo));
     pokazi("hubStikalo", podpiraHub);
@@ -1846,6 +1883,27 @@
 
   window.safeerLinkOdziv = function (vrsta, podatki) {
     try {
+      if (vrsta === "mojaKoda") {
+        var qr = el("mojaQr");
+        if (qr) qr.innerHTML = podatki.svg;
+        besedilo("mojaStevilke", podatki.koda);
+        besedilo("opombaMojaKoda", t("kodaVelja"));
+        return;
+      }
+      if (vrsta === "mojaKodaNi") {
+        // Potekla koda se obnovi sama; ob napaki pokazemo razlog in gumb.
+        if (podatki.razlog === "qr_potekla" && mojaKodaTece) { zacniMojoKodo(); return; }
+        var q = el("mojaQr");
+        if (q) q.innerHTML = "";
+        besedilo("mojaStevilke", "------");
+        besedilo("opombaMojaKoda", t("kodaNiNaVoljo"));
+        pokazi("gumbNovaKoda", true);
+        return;
+      }
+      if (vrsta === "kodaDruge") {
+        besedilo("opombaKodaDruge", podatki.uspelo ? t("kodaDrugeUspela").replace("{ime}", podatki.besedilo) : t("kodaDrugeNi"));
+        return;
+      }
       if (vrsta === "hub") {
         if (podatki && podatki.najden) {
           stanje.znan = true;
@@ -2440,6 +2498,15 @@
         }
       });
     }
+
+    naKlik("gumbNovaKoda", zacniMojoKodo);
+    naKlik("gumbKodaDruge", function () {
+      var vnos = el("vnosKodeDruge");
+      var koda = vnos ? String(vnos.value || "").replace(/\D/g, "") : "";
+      if (koda.length < 6) { besedilo("opombaKodaDruge", t("napNapacnaKoda")); return; }
+      besedilo("opombaKodaDruge", t("preverjamKodo"));
+      if (most && most.odobriKodoDruge) most.odobriKodoDruge(koda);
+    });
 
     naKlik("gumbOsvezi", poveziSe);
 

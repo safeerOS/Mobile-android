@@ -108,6 +108,15 @@
       </div>
       <button class="glavni" id="gumbSeznani" data-t="poveziSSafeerLink">Poveži s Safeer Link</button>
       <p class="opomba" id="opombaSeznanitev"></p>
+
+      <!-- Vedno vidno: koda tega telefona, ki jo prebere ali vtipka druga naprava. -->
+      <div class="mojaKoda">
+        <p class="pojasnilo drobno" data-t="mojaKodaOpis">Ali pa na napravi, ki je že v Safeer Linku, poskeniraj to kodo QR ali vpiši 6 številk.</p>
+        <div class="qr" id="mojaQr" role="img" aria-label="QR"></div>
+        <div class="stevilke" id="mojaStevilke">------</div>
+        <p class="opomba" id="opombaMojaKoda"></p>
+        <button class="drugotni" id="gumbNovaKoda" data-t="novaKoda" hidden>Nova koda</button>
+      </div>
     </div>
   </section>
 
@@ -127,6 +136,13 @@
 
   <!-- Stanje 3: povezani. En sam zaslon, brez zavihkov: najprej dejanje, nato stanje. -->
   <section class="zaslon" id="zaslonPovezan" hidden>
+
+    <details class="panel" id="panelKodaDruge" open>
+      <summary data-t="kodaDrugeNaslov">Vpiši kodo druge naprave</summary>
+      <input class="vnosStevilke" id="vnosKodeDruge" type="text" inputmode="numeric" maxlength="6" placeholder="------" aria-label="Koda" />
+      <button class="glavni" id="gumbKodaDruge" data-t="povezi">Poveži</button>
+      <p class="opomba" id="opombaKodaDruge" role="status"></p>
+    </details>
 
     <!-- Deljenje zaslona tece: vidno na vrhu, dokler ga uporabnik ne prekine. -->
     <div class="panel zaslonTece" id="panelZaslonTece" hidden>

@@ -217,6 +217,9 @@ button.drugotni.tanek:hover { color: var(--besedilo); }
 /* ---------- koda ---------- */
 
 .koda { margin-top: 16px; }
+.mojaKoda { margin-top: 24px; }
+.qr svg { display: block; width: 220px; height: 220px; margin: 12px auto; border-radius: 8px; }
+#panelKodaDruge summary { cursor: pointer; padding: 4px 0; }
 
 .stevilke {
   font-family: ui-monospace, monospace;
