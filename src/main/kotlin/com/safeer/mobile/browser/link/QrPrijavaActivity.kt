@@ -302,18 +302,18 @@ class QrPrijavaActivity : Activity() {
         // Tedenski pregled 4. 11. 2026 (S11): povezavo safeer://link/qr lahko odpre katerakoli spletna stran; opozorilo, da
         // uporabnik ne dovoli prijave tujega racunalnika, ki mu ga je podtaknila stran (kot »pridruzi« in na TV).
         "vprasanje" to mapOf(
-            "sl" to "Dovoliš računalniku »{ime}« dostop do tvojih naprav v Safeer Linku?\n\nDovoli samo, če si to kodo pravkar poskeniral na zaslonu svojega računalnika.",
-            "en" to "Allow the computer “{ime}” to access your devices in Safeer Link?\n\nOnly allow this if you just scanned this code on your own computer’s screen.",
-            "de" to "Dem Computer „{ime}“ Zugriff auf deine Geräte in Safeer Link erlauben?\n\nErlaube es nur, wenn du diesen Code gerade auf dem Bildschirm deines eigenen Computers gescannt hast.",
-            "es" to "¿Permitir que el ordenador «{ime}» acceda a tus dispositivos en Safeer Link?\n\nPermítelo solo si acabas de escanear este código en la pantalla de tu propio ordenador.",
-            "fr" to "Autoriser l’ordinateur « {ime} » à accéder à tes appareils dans Safeer Link ?\n\nN’autorise que si tu viens de scanner ce code sur l’écran de ton propre ordinateur.",
-            "it" to "Consentire al computer «{ime}» di accedere ai tuoi dispositivi in Safeer Link?\n\nConsenti solo se hai appena scansionato questo codice sullo schermo del tuo computer."),
+            "sl" to "Dovoliš napravi »{ime}« dostop do tvojih naprav v Safeer Linku?\n\nDovoli samo, če si to kodo pravkar poskeniral na zaslonu svoje naprave.",
+            "en" to "Allow the device “{ime}” to access your devices in Safeer Link?\n\nOnly allow this if you just scanned this code on your own device’s screen.",
+            "de" to "Dem Gerät „{ime}“ Zugriff auf deine Geräte in Safeer Link erlauben?\n\nErlaube es nur, wenn du diesen Code gerade auf dem Bildschirm deines eigenen Geräts gescannt hast.",
+            "es" to "¿Permitir que el dispositivo «{ime}» acceda a tus dispositivos en Safeer Link?\n\nPermítelo solo si acabas de escanear este código en la pantalla de tu propio dispositivo.",
+            "fr" to "Autoriser l’appareil « {ime} » à accéder à tes appareils dans Safeer Link ?\n\nN’autorise que si tu viens de scanner ce code sur l’écran de ton propre appareil.",
+            "it" to "Consentire al dispositivo «{ime}» di accedere ai tuoi dispositivi in Safeer Link?\n\nConsenti solo se hai appena scansionato questo codice sullo schermo del tuo dispositivo."),
         "dovoli" to mapOf("sl" to "Dovoli", "en" to "Allow", "de" to "Erlauben", "es" to "Permitir", "fr" to "Autoriser", "it" to "Consenti"),
         "ne" to mapOf("sl" to "Ne", "en" to "No", "de" to "Nein", "es" to "No", "fr" to "Non", "it" to "No"),
         "uspeh" to mapOf(
-            "sl" to "Računalnik »{ime}« je prijavljen.", "en" to "The computer “{ime}” is signed in.",
-            "de" to "Der Computer „{ime}“ ist angemeldet.", "es" to "El ordenador «{ime}» ha iniciado sesión.",
-            "fr" to "L’ordinateur « {ime} » est connecté.", "it" to "Il computer «{ime}» ha eseguito l’accesso."),
+            "sl" to "Naprava »{ime}« je prijavljena.", "en" to "The device “{ime}” is signed in.",
+            "de" to "Das Gerät „{ime}“ ist angemeldet.", "es" to "El dispositivo «{ime}» ha iniciado sesión.",
+            "fr" to "L’appareil « {ime} » est connecté.", "it" to "Il dispositivo «{ime}» ha eseguito l’accesso."),
         "naslovPridruzi" to mapOf("sl" to "Safeer Link", "en" to "Safeer Link", "de" to "Safeer Link",
             "es" to "Safeer Link", "fr" to "Safeer Link", "it" to "Safeer Link"),
         "vprasajPridruzi" to mapOf(
@@ -381,12 +381,12 @@ class QrPrijavaActivity : Activity() {
             "fr" to "Ce code n’est pas destiné à ton Safeer Link. La connexion n’a pas été autorisée.",
             "it" to "Questo codice non è per il tuo Safeer Link. L’accesso non è stato consentito."),
         "potekla" to mapOf(
-            "sl" to "Koda je potekla. Na računalniku se je pokazala nova – poskeniraj jo.",
-            "en" to "The code has expired. The computer is showing a new one – scan that.",
-            "de" to "Der Code ist abgelaufen. Der Computer zeigt einen neuen an – scanne diesen.",
-            "es" to "El código ha caducado. El ordenador muestra uno nuevo: escanéalo.",
-            "fr" to "Le code a expiré. L’ordinateur en affiche un nouveau – scanne-le.",
-            "it" to "Il codice è scaduto. Il computer ne mostra uno nuovo: scansiona quello."),
+            "sl" to "Koda je potekla. Na drugi napravi se je pokazala nova – poskeniraj jo.",
+            "en" to "The code has expired. The other device is showing a new one – scan that.",
+            "de" to "Der Code ist abgelaufen. Das andere Gerät zeigt einen neuen an – scanne diesen.",
+            "es" to "El código ha caducado. El otro dispositivo muestra uno nuevo: escanéalo.",
+            "fr" to "Le code a expiré. L’autre appareil en affiche un nouveau – scanne-le.",
+            "it" to "Il codice è scaduto. L’altro dispositivo ne mostra uno nuovo: scansiona quello."),
         "poteklaTv" to mapOf(
             "sl" to "Koda je potekla. Naprava je že pokazala novo – poskeniraj jo.",
             "en" to "The code has expired. The device is already showing a new one – scan that.",
