@@ -6,6 +6,8 @@ Najprej najnovejše izdaje. Celotne opombe vseh različic so v [docs/releases/](
 
 ## Safeer Browser for Android
 
+- **1.0.38** (2026-12-11) — Safeer Link: telefon pokaže svojo QR in 6-mestno kodo; varnostni popravki; manj porabljenega pomnilnika. · [notes](docs/releases/RELEASE_NOTES_1.0.38.md) · [release](https://github.com/safeerOS/Mobile-android/releases/tag/v1.0.38)
+- **1.0.37** (2026-10-22) — Strani s potrdilom preklicanega overitelja se ne odprejo; v naslovni vrstici je vedno pravi naslov. · [notes](docs/releases/RELEASE_NOTES_1.0.37.md) · [release](https://github.com/safeerOS/Mobile-android/releases/tag/v1.0.37)
 - **1.0.36** (2026-10-08) — Strani ne zaznajo več blokatorja, tudi ko oglasno knjižnico zamenjajo. · [notes](docs/releases/RELEASE_NOTES_1.0.36.md) · [release](https://github.com/safeerOS/Mobile-android/releases/tag/v1.0.36)
 - **1.0.35** (2026-10-08) — Strani ne zaznajo blokatorja tudi pri strožjih preverbah. · [notes](docs/releases/RELEASE_NOTES_1.0.35.md) · [release](https://github.com/safeerOS/Mobile-android/releases/tag/v1.0.35)
 - **1.0.34** (2026-10-08) — Čiščenje sledilnih parametrov v naslovih: prepoznana so tudi imena, zapisana s percent-kodo (npr. utm%5Fsource);… · [notes](docs/releases/RELEASE_NOTES_1.0.34.md) · [release](https://github.com/safeerOS/Mobile-android/releases/tag/v1.0.34)
