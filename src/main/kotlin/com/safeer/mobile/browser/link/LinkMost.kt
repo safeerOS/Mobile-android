@@ -236,6 +236,8 @@ class LinkMost(
 
     private fun zacniSeznanitev(naslov: String) {
         try {
+            // Opuscen poskus (uporabnik je zapustil zaslon) bi sicer tiho zavrnil ta klic (HubPairing.tece); enako kot na TV.
+            HubPairing.prekini()
             HubPairing.pair(
                 dejavnost, naslov, ime(), "Safeer (" + android.os.Build.MODEL + ")",
                 { nacin, koda ->
