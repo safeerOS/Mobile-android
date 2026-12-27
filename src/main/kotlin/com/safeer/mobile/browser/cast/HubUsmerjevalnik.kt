@@ -1465,6 +1465,10 @@ class HubUsmerjevalnik(
             for (kljuc in odvzeti) zetoni.remove(kljuc)
             koliko = odvzeti.size
             if (koliko > 0) shraniZetone()
+            // Se neprijavljene povezave: njihove vstopnice po odvzemu dostopa ne veljajo vec.
+            vstopnice.values.removeAll { it.deviceId == deviceId }
+            vezaneVstopnice.values.removeAll { it == deviceId }
+            podpisaneVstopnice.values.removeAll { it == deviceId }
             register.povezavaOd(deviceId)?.let { odklopi.add(it) }
         }
         for (povezava in odklopi) {
@@ -1486,7 +1490,10 @@ class HubUsmerjevalnik(
         // Jedro kljuca pove tudi zeton (sorodni program pod imenom, ki ga krog ne pozna).
         val jedro = synchronized(kljucnica) { zetoni.values.firstOrNull { it.deviceId == deviceId && it.jedro.isNotEmpty() }?.jedro }
             ?: jedroNaprave(deviceId, krog.clanZaId(deviceId)?.kljuc.orEmpty())
-        if (jedro.isNotEmpty() && jedro == jedroNaprave(lastniId, krog.clanZaId(lastniId)?.kljuc.orEmpty())) return
+        if (jedro.isNotEmpty() && jedro == jedroNaprave(lastniId, krog.clanZaId(lastniId)?.kljuc.orEmpty())) {
+            prekliciNapravo(deviceId)      // program te naprave same: samo zeton, iz kroga se ne odstranimo
+            return
+        }
         val idji = LinkedHashSet<String>()
         idji.add(deviceId)
         if (jedro.isNotEmpty()) {
@@ -1944,7 +1951,7 @@ class HubUsmerjevalnik(
         od.vstopnica?.let { v -> synchronized(kljucnica) { vezaneVstopnice.keys.firstOrNull { enaka(it, v) }?.let { vezaneVstopnice.remove(it) } } }
 
         // Povezava, odprta pred odstranitvijo: brez novega zetona (nova koda) se odstranjena naprava ne prijavi.
-        if (krog.jeOdstranjena(deviceId) && synchronized(kljucnica) { zetoni.values.none { it.deviceId == deviceId } }) {
+        if (krog.jeOdstranjena(deviceId) && synchronized(kljucnica) { zetoni.values.none { it.deviceId == deviceId && velja(it) } }) {
             return potrditev(id, "rejected", "Naprava je bila odstranjena.", koda = "naprava_ni_seznanjena")
         }
 
