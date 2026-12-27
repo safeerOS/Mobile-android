@@ -71,6 +71,9 @@ class DeljenjeZaslonaStoritev : Service() {
 
         @Volatile var tece: Boolean = false
             private set
+        /** Deljenje se zaganja ([tece] se ni true): tudi takrat ga umik cilja iz kroga konca. */
+        @Volatile var zaganja: Boolean = false
+            private set
         @Volatile var cilj: String = ""
             private set
         @Volatile var imeCilja: String = ""
@@ -89,6 +92,8 @@ class DeljenjeZaslonaStoritev : Service() {
             context: Context, resultCode: Int, data: Intent, cilj: String, imeCilja: String,
             hubHttp: String, zeton: String, idNaprave: String
         ) {
+            this.cilj = cilj
+            zaganja = true
             val namera = Intent(context, DeljenjeZaslonaStoritev::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_RESULT_CODE, resultCode)
@@ -137,6 +142,7 @@ class DeljenjeZaslonaStoritev : Service() {
         if (tece) {
             // Novo deljenje med tekocim: starega koncamo, novega zacne naslednji klic.
             koncaj("")
+            zaganja = true
         }
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         @Suppress("DEPRECATION")
@@ -178,6 +184,7 @@ class DeljenjeZaslonaStoritev : Service() {
         }
 
         tece = true
+        zaganja = false
         zadnjaNapaka = ""
         zadnjaKoda = ""
         zadnjaZasedenaOd = ""
@@ -372,6 +379,7 @@ class DeljenjeZaslonaStoritev : Service() {
         val jeTeklo = tece
         ustavljam = true
         tece = false
+        zaganja = false
         if (napaka.isNotBlank()) zadnjaNapaka = napaka
         try { navidezniZaslon?.release() } catch (_: Exception) { }
         navidezniZaslon = null

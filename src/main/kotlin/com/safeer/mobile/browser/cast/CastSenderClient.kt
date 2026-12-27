@@ -279,7 +279,8 @@ class CastSenderClient(
         val kljuc = try { HubTls.javniKljucB64() } catch (e: Throwable) {
             Log.w(TAG, "Kljuca naprave ni: ${e.message}"); return
         }
-        val telo = JSONObject().put("pubkey", kljuc).put("name", deviceName).put("platform", platforma)
+        val dokaz = HubPairing.dokazKljuca(hubOdtis.orEmpty(), controlToken.orEmpty(), senderId)
+        val telo = JSONObject().put("pubkey", kljuc).put("proof", dokaz).put("name", deviceName).put("platform", platforma)
         klic("/cast/trust/enroll", telo, controlToken) { koda, odgovor ->
             if (koda != 200) { Log.i(TAG, "Vpis v krog zaupanja ni mogoc ($koda)."); return@klic }
             val ring = try { JSONObject(odgovor).optJSONObject("ring") } catch (_: Throwable) { null }

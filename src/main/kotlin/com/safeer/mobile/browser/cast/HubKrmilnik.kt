@@ -94,17 +94,25 @@ object HubKrmilnik {
         // Dovoljenja naprav (DostopShramba, skupna s TV): zasebne oddaje starejsih naprav samo znotraj ozjega kroga te
         // naprave. Klic pocisti zapis umaknjenih in ob prvem dostopu vpise poslusalca kroga.
         DostopShramba.pocistiUmaknjene(app)
-        val u = HubUsmerjevalnik(NastavitveShramba(app),
+        val u = HubUsmerjevalnik(NastavitveShramba(app), krogZaupanja = KrogNaprave.krog(app),
             ozjiKrog = { jedro, zahteva -> zahteva == DostopPravila.Zahteva.PROSTO || DostopPravila.sme(DostopShramba.zmoznostiJedra(app, jedro), zahteva) })
+        u.sosedJamci = { id -> KrogNaprave.imaPolnDostop(app, id) }
+        u.imaDostop = { id -> KrogNaprave.imaDostop(app, id) }
         // TLS: kljuc Huba iz Android KeyStore; odtis potrdila je vpleten v seznanjanje.
         val tls = try { HubTls.streznik() } catch (e: Throwable) {
             Log.w(TAG, "TLS Huba ni bilo mogoce pripraviti: ${e.message}")
             return false
         }
         u.lastniOdtis = HubTls.lastniOdtis()
+        // Vnose, ki jih doda ta hub, podpisemo z njegovim kljucem (kot na TV): sosednja sredisca sprejmejo samo podpisane.
+        u.krog.lastniKljuc = try { HubTls.javniKljucB64() } catch (_: Throwable) { null }
+        u.krog.podpisnik = { podatki -> try { HubTls.podpisi(podatki) } catch (_: Throwable) { null } }
         // Hub je prvi clan kroga zaupanja: njegov kljuc je kljuc potrdila TLS.
         try { u.vpisiLastniKljuc(lastniId(), imeHuba(), HubTls.javniKljucB64(), "phone") } catch (e: Throwable) {
             Log.w(TAG, "Kljuca huba ni bilo mogoce vpisati v krog: ${e.message}")
+        }
+        try { if (u.krog.podpisiLastne()) Log.i(TAG, "Krog: podpisani starejsi vnosi tega huba") } catch (e: Throwable) {
+            Log.w(TAG, "Podpis starejsih vnosov: ${e.message}")
         }
         u.naSpremembePrijav = {
             try { naSpremembePrijav?.invoke() } catch (_: Throwable) { }

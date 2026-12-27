@@ -45,7 +45,26 @@ private fun sprejemZvoka(izvorna: String) {
     preveri("ZvokSprejemnik naslovov ne pise v dnevnik", !zvok.contains("naslovi.joinToString()") && !zvok.contains("\"\$n:\$vrata ni dosegljiv"))
 }
 
+/** Umik naprave iz kroga takoj konca deljenje zaslona TEJ napravi (27. 12. 2026; prej je slika tekla naprej). */
+private fun deljenjePoUmiku(izvorna: String) {
+    val jedro = "n-0123456789abcdef"
+    preveri("umik cilja konca deljenje", LinkVarnostPravila.koncajDeljenje(true, "$jedro-control", jedro, setOf("n-drugi", jedro)))
+    preveri("umik starega id-ja konca deljenje", LinkVarnostPravila.koncajDeljenje(true, "tv-stari", "tv-stari", setOf("tv-stari")))
+    preveri("vrnjena naprava s starim id-jem: zadene jedro iz kljuca", LinkVarnostPravila.koncajDeljenje(true, "tv-stari", jedro, setOf("tv-novi", jedro)))
+    preveri("umik druge naprave ga ne konca", !LinkVarnostPravila.koncajDeljenje(true, "$jedro-control", jedro, setOf("n-fedcba9876543210")))
+    preveri("brez deljenja ni kaj koncati", !LinkVarnostPravila.koncajDeljenje(false, "$jedro-control", jedro, setOf(jedro)))
+    preveri("prazen cilj ne sprozi konca", !LinkVarnostPravila.koncajDeljenje(true, "", "", setOf("")))
+    val app = vir(izvorna, "com/safeer/mobile/browser/SafeerAplikacija.kt")
+    preveri("program odziv prijavi ob zagonu", app.contains("KrogNaprave.obUmikuNaprav(\"zaslon\")") && app.contains("LinkVarnostPravila.koncajDeljenje("))
+    preveri("jedro starega id-ja pride iz kljuca v krogu", app.contains("DostopShramba.jedro(ctx, cilj)"))
+    val zaslon = vir(izvorna, "com/safeer/mobile/browser/link/DeljenjeZaslonaStoritev.kt")
+    preveri("umik med zagonom deljenja steje", app.contains("DeljenjeZaslonaStoritev.tece || DeljenjeZaslonaStoritev.zaganja") &&
+        zaslon.substringAfter("fun zazeni(").substringBefore("startForegroundService").contains("zaganja = true") &&
+        zaslon.substringAfter("private fun koncaj(").substringBefore("stopSelf()").contains("zaganja = false"))
+}
+
 fun main(args: Array<String>) {
     sprejemZvoka(args.firstOrNull().orEmpty())
+    deljenjePoUmiku(args.firstOrNull().orEmpty())
     println("LinkVarnostPravilaTest: OK ($preverb preverb)")
 }

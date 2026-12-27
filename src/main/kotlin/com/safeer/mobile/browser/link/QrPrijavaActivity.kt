@@ -230,6 +230,7 @@ class QrPrijavaActivity : Activity() {
     private fun napaka(o: JSONObject): String = when (o.optString("code")) {
         "prevec_poskusov", "qr_ne_obstaja" -> b("potekla")
         "prevec_naprav" -> b("prevecNaprav")
+        "id_zaseden" -> b("zeNaSeznamu")
         "naprava_ni_seznanjena" -> b("niPovezana")
         else -> o.optString("detail").ifBlank { b("niHuba") }
     }

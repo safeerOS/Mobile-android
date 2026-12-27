@@ -6,6 +6,10 @@ package com.safeer.mobile.browser.link
  * funkcije, ki jih uporablja ZvokSprejemnik; pomocniki naslovov so iz TV PretokPravila.
  */
 object LinkVarnostPravila {
+    /** Ali umik naprav [umaknjeni] (id-ji in jedra) konca tekoce deljenje zaslona napravi [cilj] z jedrom [jedroCilja]. */
+    fun koncajDeljenje(tece: Boolean, cilj: String, jedroCilja: String, umaknjeni: Set<String>): Boolean =
+        tece && cilj.isNotBlank() && (cilj in umaknjeni || jedroCilja in umaknjeni)
+
     // ------------------------------------------------------------------ sprejem zvoka (2.4)
 
     /** Racunalnik poslje svoje naslove v domacem omrezju; vec kot toliko jih ne poskusamo (vsak poskus caka do 4 s). */
