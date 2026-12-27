@@ -146,12 +146,14 @@ class LinkMost(
 
     private fun odjaviSSredisca(naslov: String, zeton: String?, odtis: String?) {
         if (naslov.isBlank() || zeton.isNullOrBlank() || odtis.isNullOrBlank()) return
+        // Odhod podpise ta naprava: podpis sredisca velja samo tam, kjer ima sredisce poln dostop (lastnik 27. 12. 2026).
+        val umiki = try { "{\"umiki\":" + com.safeer.mobile.browser.cast.KrogNaprave.krog(dejavnost).umikiOdhoda() + "}" } catch (_: Throwable) { "{}" }
         Thread {
             try {
                 val (g, _) = com.safeer.mobile.browser.cast.HubTls.okhttp(okhttp3.OkHttpClient.Builder()
                     .connectTimeout(4, java.util.concurrent.TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false), odtis)
                 val zahteva = okhttp3.Request.Builder().url(HubPairing.httpBase(naslov) + "/cast/devices/leave")
-                    .addHeader("X-Safeer-Token", zeton).post(okhttp3.RequestBody.create(null, ByteArray(0))).build()
+                    .addHeader("X-Safeer-Token", zeton).post(okhttp3.RequestBody.create(null, umiki.toByteArray())).build()
                 g.build().newCall(zahteva).execute().use { }
             } catch (e: Exception) {
                 android.util.Log.i(TAG, "Odjave ni bilo mogoce sporociti: ${e.javaClass.simpleName}")
