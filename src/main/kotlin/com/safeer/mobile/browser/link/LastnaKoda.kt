@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.safeer.mobile.browser.cast.HubKrmilnik
 import com.safeer.mobile.browser.cast.HubPairing
+import com.safeer.mobile.browser.cast.KrogNaprave
 import com.safeer.mobile.browser.cast.HubTls
 import com.safeer.mobile.browser.cast.Seznanitve
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -124,12 +125,13 @@ object LastnaKoda {
 
     private fun sprejmi(app: Context, moja: Int, p: Prijava, zeton: String, prijave: List<Prijava>, dovoljena: (String, String) -> Unit) {
         val naslov = p.osnova.removePrefix("https://")
+        val oznaka = KrogNaprave.oznakaOdjave(app)
         val zapis = {
-            // Isti zapis kot HubPairing (control_token, odtis, seznam seznanitev).
-            app.getSharedPreferences(HubPairing.PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putString(HubPairing.KEY_CONTROL_TOKEN, zeton).putString(HubTls.KEY_HUB_FP, p.odtis)
-                .putString("hub_url", "wss://$naslov/cast/ws").putString("hub_ticket_path", "/cast/ticket").apply()
-            Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
+            // Isti zapis kot HubPairing (control_token, odtis, seznam seznanitev); po odjavi nic.
+            if (KrogNaprave.zapisiPovezavo(app, oznaka) {
+                    putString(HubPairing.KEY_CONTROL_TOKEN, zeton).putString(HubTls.KEY_HUB_FP, p.odtis)
+                    putString("hub_url", "wss://$naslov/cast/ws").putString("hub_ticket_path", "/cast/ticket")
+                }) Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
         }
         synchronized(this) {
             if (moja != seja) return

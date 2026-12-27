@@ -117,6 +117,8 @@ class LinkMost(
      */
     @JavascriptInterface
     fun pozabiNapravo() {
+        odjavljam = true          // med odjavo stran ne sme odpreti nove povezave s starimi poverilnicami
+        LastnaKoda.prekini()
         try {
             odjemalec?.disconnect()
         } catch (e: Throwable) {
@@ -130,7 +132,7 @@ class LinkMost(
             } catch (e: Throwable) {
                 android.util.Log.w(TAG, "Odjava ni uspela: ${e.message}")
                 napaka("odjava_ni_uspela", "Odjava ni uspela: ${e.message}")
-            }
+            } finally { odjavljam = false }
         }.start()
     }
 
@@ -315,7 +317,10 @@ class LinkMost(
     // Naprave in Cast
     // ------------------------------------------------------------------
 
+    @Volatile private var odjavljam = false
+
     private fun odjemalec(): CastSenderClient? {
+        if (odjavljam) return null
         val naslov = hubUrl()
         if (naslov.isBlank()) return null
         odjemalec?.let { return it }

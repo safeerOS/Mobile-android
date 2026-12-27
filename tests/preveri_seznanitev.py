@@ -23,6 +23,16 @@ pozabi = most.split("fun pozabiNapravo(", 1)[1].split("@JavascriptInterface", 1)
 if ("KrogNaprave.pozabiNapravo(" not in pozabi or "HubPairing.odidi(" not in (cast / "KrogNaprave.kt").read_text(encoding="utf-8")
         or "/cast/devices/leave" not in (cast / "HubPairing.kt").read_text(encoding="utf-8")):
     napake.append("»Pozabi« naprave ne odjavi s sredisca (nova koda je potem zavrnjena: id_zaseden)")
+# Pregleda 27. 12. 2026: odjava brise tudi prejsnje sredisce in med njo ne nastane nova povezava ali zapis.
+krog = (cast / "KrogNaprave.kt").read_text(encoding="utf-8")
+lastna = (cast.parent / "link/LastnaKoda.kt").read_text(encoding="utf-8")
+for k in ("prejsnji_hub_url", "prejsnji_control_token", "prejsnji_hub_fp", "prejsnji_hub_ticket_path"):
+    if f'"{k}"' not in krog.split("KLJUCI_ODJAVE = listOf(", 1)[-1].split(")", 1)[0]:
+        napake.append("odjava ne pobrise " + k)
+if "if (odjavljam) return null" not in most or "LastnaKoda.prekini()" not in pozabi:
+    napake.append("med odjavo lahko nastane nova povezava")
+if "KrogNaprave.zapisiPovezavo(app, oznaka)" not in lastna:
+    napake.append("seznanitev z lastno kodo po odjavi se zapise poverilnice")
 if napake:
     sys.exit("NAPAKA seznanitev: " + ", ".join(napake))
 print("preveri_seznanitev: OK")
