@@ -112,10 +112,8 @@ class LinkMost(
     }
 
     /**
-     * Odklopi TO napravo od Safeer Linka: pozabi zeton in naslov.
-     *
-     * Namenoma ne posegamo v druge naprave -- to je odlocitev za napravo, ki jo ima
-     * uporabnik v roki. Ostale se odstrani v Safeer Controlu.
+     * Odjavi TO napravo iz Safeer Linka ([com.safeer.mobile.browser.cast.KrogNaprave.pozabiNapravo]). Drugih naprav ne
+     * odstranjuje: to uporabnik naredi v Safeer Controlu.
      */
     @JavascriptInterface
     fun pozabiNapravo() {
@@ -125,38 +123,13 @@ class LinkMost(
             android.util.Log.w(TAG, "Zapiranja povezave ni bilo mogoce dokoncati: ${e.message}")
         }
         odjemalec = null
-        // Najprej se odjavimo s sredisca (kot racunalnik), sicer nas ima se na seznamu in novo kodo zavrne.
-        // Brez povezave pozabimo le tu.
-        odjaviSSredisca(hubUrl(), zeton(), odtisHuba())
-        try {
-            nastavitve().edit()
-                .remove("control_token")
-                .remove("hub_url")
-                .remove("hub_ticket_path")
-                .remove("hub_last_seen")
-                .remove(com.safeer.mobile.browser.cast.HubTls.KEY_HUB_FP)
-                .remove("seznanitve")
-                .apply()
-        } catch (e: Throwable) {
-            android.util.Log.w(TAG, "Nastavitev ni bilo mogoce pocistiti: ${e.message}")
-        }
         try { LinkSprejemnik.ustavi(dejavnost) } catch (_: Throwable) {}
-        odziv("pozabljeno", true)
-    }
-
-    private fun odjaviSSredisca(naslov: String, zeton: String?, odtis: String?) {
-        if (naslov.isBlank() || zeton.isNullOrBlank() || odtis.isNullOrBlank()) return
-        // Odhod podpise ta naprava: podpis sredisca velja samo tam, kjer ima sredisce poln dostop (lastnik 27. 12. 2026).
-        val umiki = try { "{\"umiki\":" + com.safeer.mobile.browser.cast.KrogNaprave.krog(dejavnost).umikiOdhoda() + "}" } catch (_: Throwable) { "{}" }
         Thread {
             try {
-                val (g, _) = com.safeer.mobile.browser.cast.HubTls.okhttp(okhttp3.OkHttpClient.Builder()
-                    .connectTimeout(4, java.util.concurrent.TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false), odtis)
-                val zahteva = okhttp3.Request.Builder().url(HubPairing.httpBase(naslov) + "/cast/devices/leave")
-                    .addHeader("X-Safeer-Token", zeton).post(okhttp3.RequestBody.create(null, umiki.toByteArray())).build()
-                g.build().newCall(zahteva).execute().use { }
-            } catch (e: Exception) {
-                android.util.Log.i(TAG, "Odjave ni bilo mogoce sporociti: ${e.javaClass.simpleName}")
+                com.safeer.mobile.browser.cast.KrogNaprave.pozabiNapravo(dejavnost) { sporoceno -> odziv("pozabljeno", sporoceno) }
+            } catch (e: Throwable) {
+                android.util.Log.w(TAG, "Odjava ni uspela: ${e.message}")
+                napaka("odjava_ni_uspela", "Odjava ni uspela: ${e.message}")
             }
         }.start()
     }

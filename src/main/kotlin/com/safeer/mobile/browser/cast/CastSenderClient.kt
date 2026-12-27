@@ -111,6 +111,8 @@ class CastSenderClient(
     /** Ali uporabnik povezavo hoce; dokler jo, se po padcu sama obnovi. */
     @Volatile private var zeljena = false
     private var poskusov = 0
+    /** KrogNaprave.oznakaOdjave ob zacetku povezave: po poznejsi odjavi krog in seja z nje ne veljata. */
+    @Volatile private var oznakaOdjave = 0L
     private val ponovnaPovezava = Runnable { if (zeljena && !isConnected) connect(ponovno = true) }
 
     fun jePovezan(): Boolean = isConnected
@@ -119,6 +121,7 @@ class CastSenderClient(
 
     private fun connect(ponovno: Boolean) {
         zeljena = true
+        context?.let { oznakaOdjave = KrogNaprave.oznakaOdjave(it) }
         if (!ponovno) poskusov = 0
         mainHandler.removeCallbacks(ponovnaPovezava)
         if (!hubWsUrl.startsWith("wss://") || hubOdtis.isNullOrBlank()) {
@@ -235,7 +238,11 @@ class CastSenderClient(
                 Log.i(TAG, "Prijava s podpisom ni mogoca ($koda); z zetonom.")
                 zVstopnico(wsUrl, controlToken, naprej); return@klic
             }
-            val odtisHuba = j.optString("fp").ifBlank { hubOdtis.orEmpty() }
+            // Podpisemo samo odtis, na katerega je povezava pripeta: sredisce bi sicer z nasim podpisom prislo na drugo.
+            val odtisHuba = hubOdtis.orEmpty().lowercase()
+            if (j.optString("fp").let { it.isNotBlank() && !it.equals(odtisHuba, ignoreCase = true) }) {
+                Log.w(TAG, "Sredisce navaja drug odtis potrdila; z zetonom."); zVstopnico(wsUrl, controlToken, naprej); return@klic
+            }
             val podpis = try { KrogNaprave.podpisPrijave(senderId, odtisHuba, nonce) } catch (e: Throwable) {
                 Log.w(TAG, "Podpisa ni bilo mogoce narediti: ${e.message}"); zVstopnico(wsUrl, controlToken, naprej); return@klic
             }
@@ -248,7 +255,7 @@ class CastSenderClient(
                     Log.w(TAG, "Hub podpisa ni sprejel ($koda2); z zetonom.")
                     zVstopnico(wsUrl, controlToken, naprej); return@klic
                 }
-                j2.optJSONObject("ring")?.let { KrogNaprave.sprejmi(ctx, it.toString()) }
+                j2.optJSONObject("ring")?.let { KrogNaprave.sprejmi(ctx, it.toString(), oznakaOdjave) }
                 shraniSejo(j2.optString("session_token"))
                 Log.i(TAG, "Prijava s podpisom kljuca naprave.")
                 val locilo = if (wsUrl.contains("?")) "&" else "?"
@@ -265,7 +272,7 @@ class CastSenderClient(
         // Pravega zetona seznanitve nikoli ne prepisemo.
         val trenutni = p.getString("control_token", "").orEmpty()
         if (trenutni.isNotBlank() && !trenutni.startsWith("saf_seja_")) return
-        p.edit().putString("control_token", seja).apply()
+        KrogNaprave.zapisiPovezavo(ctx, oznakaOdjave) { putString("control_token", seja) }
     }
 
     /**
@@ -284,7 +291,7 @@ class CastSenderClient(
         klic("/cast/trust/enroll", telo, controlToken) { koda, odgovor ->
             if (koda != 200) { Log.i(TAG, "Vpis v krog zaupanja ni mogoc ($koda)."); return@klic }
             val ring = try { JSONObject(odgovor).optJSONObject("ring") } catch (_: Throwable) { null }
-            if (ring != null) KrogNaprave.sprejmi(ctx, ring.toString())
+            if (ring != null) KrogNaprave.sprejmi(ctx, ring.toString(), oznakaOdjave)
             Log.i(TAG, "Kljuc naprave vpisan v krog zaupanja.")
         }
     }
@@ -292,8 +299,10 @@ class CastSenderClient(
     /** Krog zaupanja s huba (ob prijavi in ob vsaki spremembi); shranimo ga, da nas pozna tudi naslednji hub. */
     private fun sprejmiKrog(json: JSONObject) {
         val ctx = context ?: return
-        val krog = json.optJSONObject("payload") ?: return
-        try { KrogNaprave.sprejmi(ctx, krog.toString()) } catch (e: Throwable) {
+        // Samo od sredisca: s posiljateljem ga je po mesh.route poslalo sosednje sredisce mimo preverbe podpisov.
+        if (!KrogZaupanja.krogOdSredisca(if (json.isNull("sender")) null else json.optString("sender"))) return
+        val krog = json.optJSONObject("payload")?.toString() ?: return
+        try { if (json.optString("type") == "trust.proposal") KrogNaprave.sprejmiPredlog(ctx, krog, oznakaOdjave) else KrogNaprave.sprejmi(ctx, krog, oznakaOdjave) } catch (e: Throwable) {
             Log.w(TAG, "Kroga zaupanja ni bilo mogoce shraniti: ${e.message}")
         }
     }
@@ -361,7 +370,7 @@ class CastSenderClient(
             val type = json.optString("type")
 
             when (type) {
-                "trust.update" -> sprejmiKrog(json)
+                "trust.update", "trust.proposal" -> sprejmiKrog(json)
                 "cast.devices" -> {
                     val devicesArray = json.optJSONArray("devices") ?: JSONArray()
                     val devicesList = mutableListOf<Device>()
