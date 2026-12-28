@@ -1290,6 +1290,7 @@
   // Stanje
   // ----------------------------------------------------------------
 
+  var pozabiPotrjujem = false;
   var stanje = {
     znan: false,
     seznanjen: false,
@@ -2092,6 +2093,8 @@
         besedilo("opombaIskanje", sporocilo);
         besedilo("opombaCast", sporocilo);
         besedilo("opombaSeznanitev", sporocilo);
+        // Preimenovanje caka v plosci deljenja: tam »Posiljam« ne sme ostati.
+        if (podatki && podatki.koda === "preimenovanje_ni_uspelo") besedilo("opombaDeljenje", sporocilo);
         narisiStanje();
       }
     } catch (e) {
@@ -2458,6 +2461,7 @@
     }
     stanje.znan = !!s.znan;
     stanje.seznanjen = !!s.seznanjen;
+    if (stanje.seznanjen && !pozabiPotrjujem) besedilo("opombaPozabi", "");
     stanje.hub = s.hub || "";
     stanje.imeNaprave = s.naprava || "";
     stanje.idNaprave = s.id || "";
@@ -2579,7 +2583,6 @@
       most.potrdiNovNaslov();
     });
 
-    var pozabiPotrjujem = false;
     naKlik("gumbPozabi", function () {
       if (!most || !most.pozabiNapravo) return;
       if (!pozabiPotrjujem) {

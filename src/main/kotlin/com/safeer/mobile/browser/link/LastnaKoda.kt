@@ -128,10 +128,11 @@ object LastnaKoda {
         val oznaka = KrogNaprave.oznakaOdjave(app)
         val zapis = {
             // Isti zapis kot HubPairing (control_token, odtis, seznam seznanitev); po odjavi nic.
-            if (KrogNaprave.zapisiPovezavo(app, oznaka) {
+            KrogNaprave.zapisiPovezavo(app, oznaka) {
                     putString(HubPairing.KEY_CONTROL_TOKEN, zeton).putString(HubTls.KEY_HUB_FP, p.odtis)
                     putString("hub_url", "wss://$naslov/cast/ws").putString("hub_ticket_path", "/cast/ticket")
-                }) Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
+                    Seznanitve.zapomni(app, p.odtis, zeton, "wss://$naslov/cast/ws")
+                }
         }
         synchronized(this) {
             if (moja != seja) return

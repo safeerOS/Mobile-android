@@ -33,6 +33,22 @@ if "if (odjavljam) return null" not in most or "LastnaKoda.prekini()" not in poz
     napake.append("med odjavo lahko nastane nova povezava")
 if "KrogNaprave.zapisiPovezavo(app, oznaka)" not in lastna:
     napake.append("seznanitev z lastno kodo po odjavi se zapise poverilnice")
+# CodeRabbit 2.1.250: seznanitev po odjavi javi neuspeh, sporocilo po odjavi ostane vidno.
+if (cast / "HubPairing.kt").read_text(encoding="utf-8").count("if (!shraniZeton(app,") != 2:
+    napake.append("seznanitev po odjavi javi uspeh")
+import re
+html = (pathlib.Path(__file__).resolve().parent.parent / "assets/link/index.html").read_text(encoding="utf-8")
+if any('id="opombaPozabi"' in z for z in re.findall(r'<section class="zaslon\b.*?</section>', html, re.S)):
+    napake.append("sporocilo po odjavi je v skritem zaslonu")
+js = (pathlib.Path(__file__).resolve().parent.parent / "assets/link/link.js").read_text(encoding="utf-8")
+if 'preimenovanje_ni_uspelo") besedilo("opombaDeljenje", sporocilo)' not in js:
+    napake.append("napaka preimenovanja ni vidna v plosci")
+if "}) Seznanitve.zapomni" in lastna:
+    napake.append("lastna koda zapise seznanitev zunaj kljucavnice odjave")
+if "KrogNaprave.zaOznako(dejavnost, oznaka)" not in most:
+    napake.append("rocna koda zapise sredisce zunaj kljucavnice odjave")
+if 'if (stanje.seznanjen && !pozabiPotrjujem) besedilo("opombaPozabi", "");' not in js:
+    napake.append("po novi seznanitvi ostane sporocilo o odjavi")
 if napake:
     sys.exit("NAPAKA seznanitev: " + ", ".join(napake))
 print("preveri_seznanitev: OK")
