@@ -58,5 +58,11 @@ fun main() {
     check(!QrPravila.potrditevVelja(true, false, 10_000)) { "vprasanje nima fokusa (drugo okno cez)" }
     check(!QrPravila.potrditevVelja(true, true, QrPravila.ZAMIK_POTRDITVE_MS - 1)) { "dotik takoj po prikazu" }
     check(QrPravila.ZAMIK_POTRDITVE_MS >= 500)
+    // 28. 12. 2026: naslov v kodi je »ip:vrata« brez sheme - prijava gre najprej tja, nato na shranjeni Hub.
+    check(QrPravila.osnovePrijave("192.168.1.10:8990", "https://192.168.1.20:8990") == listOf("https://192.168.1.10:8990", "https://192.168.1.20:8990"))
+    check(QrPravila.osnovePrijave("192.168.1.20:8990", "https://192.168.1.20:8990") == listOf("https://192.168.1.20:8990"))
+    check(QrPravila.osnovePrijave("", "https://192.168.1.20:8990") == listOf("https://192.168.1.20:8990"))
+    check(QrPravila.osnovePrijave("8.8.8.8:8990", "") == emptyList<String>()) { "javni naslov nikoli" }
+    check(QrPravila.osnovePrijave("", "http://192.168.1.20:8990") == emptyList<String>()) { "samo TLS" }
     println("QrPravilaTest: OK")
 }

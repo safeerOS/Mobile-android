@@ -19,7 +19,7 @@ for niz in ('android:allowBackup="false"', 'android:dataExtractionRules="@xml/iz
 for oddelek in ("<cloud-backup>", "<device-transfer>"):
     preveri("res/xml/izvoz_podatkov.xml", oddelek, f"manjka {oddelek}")
 preveri("res/xml/izvoz_podatkov.xml", '<exclude domain="sharedpref" />', "nastavitve niso izkljucene", 2)
-preveri("src/main/kotlin/com/safeer/mobile/browser/link/QrPrijavaActivity.kt", "povezava.instanceFollowRedirects = false",
+preveri("src/main/kotlin/com/safeer/mobile/browser/link/QrPrijavaActivity.kt", "instanceFollowRedirects = false",
         "klic z zetonom sledi preusmeritvam")
 vnosi = (koren / ".github/dependabot.yml").read_text(encoding="utf-8").count("package-ecosystem:")
 preveri(".github/dependabot.yml", "default-days: 7", "vsak vnos potrebuje cooldown", vnosi)

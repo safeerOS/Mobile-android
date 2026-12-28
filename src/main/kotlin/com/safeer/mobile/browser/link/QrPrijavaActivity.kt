@@ -12,7 +12,6 @@ import com.safeer.mobile.browser.I18n
 import org.json.JSONObject
 import com.safeer.mobile.browser.cast.HubPairing
 import com.safeer.mobile.browser.cast.HubTls
-import java.net.HttpURLConnection
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
@@ -69,8 +68,8 @@ class QrPrijavaActivity : Activity() {
         }
 
         /**
-         * Prijava s QR kodo: qr_id, skrivnost in cel odtis potrdila. Naslov »a« iz kode za prijavo NE uporabimo:
-         * zahteve z x-safeer-token gredo samo na pripeti Hub te naprave (odtis + hub_url iz nastavitev).
+         * Prijava s QR kodo: qr_id, skrivnost in cel odtis potrdila. Naslov »a« iz kode poskusimo prvi,
+         * vedno s pripetim odtisom potrdila (x-safeer-token dobi samo imetnik tega potrdila).
          */
         data class Prijava(val id: String, val skrivnost: String, val odtis: String, val naslov: String)
 
@@ -249,8 +248,8 @@ class QrPrijavaActivity : Activity() {
         getSharedPreferences(HubPairing.PREFS_NAME, Context.MODE_PRIVATE).getString("hub_url", "") ?: ""
 
     /**
-     * POST na pripeti Hub te naprave (hub_url iz nastavitev, pripeti odtis potrdila) - nikoli na naslov iz kode,
-     * ker zahteva nosi x-safeer-token. Zaupnik zahteva pripeti odtis; koda z drugim odtisom sem sploh ne pride.
+     * POST na Hub s pripetim odtisom potrdila: najprej na naslov iz kode, nato na hub_url iz nastavitev. Zahteva nosi
+     * x-safeer-token, zato gre ven samo po rokovanju s tem potrdilom. Zaupnik zahteva pripeti odtis; koda z drugim odtisom sem sploh ne pride.
      * Vrne (odgovor ali null ob napaki povezave, odtis potrdila, ki smo ga videli).
      */
     private fun klic(pot: String, koda: Prijava): Pair<JSONObject?, String?> {
@@ -258,22 +257,29 @@ class QrPrijavaActivity : Activity() {
         return try {
             val pripeti = HubTls.pripetiOdtis(this)
             if (!QrPravila.prijavaDovoljena(pripeti, koda.odtis)) return null to null
-            val osnova = HubPairing.httpBase(naslovHuba())
-            if (osnova.isBlank()) return null to null
-            val povezava = URL(osnova + pot).openConnection() as HttpURLConnection
-            if (povezava !is HttpsURLConnection) { povezava.disconnect(); return null to null }
             val (tovarna, zaupnik) = HubTls.odjemalec(pripeti)
-            // Preusmeritev bi zeton v glavi odnesla drugam (kot HubTls.zavaruj).
-            povezava.instanceFollowRedirects = false
-            povezava.sslSocketFactory = tovarna
-            povezava.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
+            // Prvi naslov, s katerim uspe povezava IN rokovanje TLS; po oddani zahtevi ne poskusamo drugje.
+            val povezava = QrPravila.osnovePrijave(koda.naslov, HubPairing.httpBase(naslovHuba())).firstNotNullOfOrNull { osnova ->
+                try {
+                    (URL(osnova + pot).openConnection() as HttpsURLConnection).apply {
+                        // Preusmeritev bi zeton v glavi odnesla drugam (kot HubTls.zavaruj).
+                        instanceFollowRedirects = false
+                        sslSocketFactory = tovarna
+                        hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
+                        requestMethod = "POST"
+                        connectTimeout = 3000
+                        readTimeout = 8000
+                        setRequestProperty("x-safeer-token", HubPairing.token(this@QrPrijavaActivity).orEmpty())
+                        setRequestProperty("Content-Type", "application/json")
+                        doOutput = true
+                        connect()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Na tem naslovu ni Huba: ${e.message}")
+                    null
+                }
+            } ?: return null to null
             try {
-                povezava.requestMethod = "POST"
-                povezava.connectTimeout = 5000
-                povezava.readTimeout = 8000
-                povezava.setRequestProperty("x-safeer-token", HubPairing.token(this).orEmpty())
-                povezava.setRequestProperty("Content-Type", "application/json")
-                povezava.doOutput = true
                 val telo = JSONObject().put("qr_id", koda.id).put("secret", koda.skrivnost).toString()
                 povezava.outputStream.use { it.write(telo.toByteArray(Charsets.UTF_8)) }
                 val status = povezava.responseCode
