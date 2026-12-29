@@ -12,6 +12,9 @@ import com.safeer.mobile.browser.I18n
 import org.json.JSONObject
 import com.safeer.mobile.browser.cast.HubPairing
 import com.safeer.mobile.browser.cast.HubTls
+import com.safeer.mobile.browser.cast.KrogNaprave
+import com.safeer.mobile.browser.cast.HubUsmerjevalnik
+import com.safeer.mobile.browser.cast.HubKrmilnik
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
@@ -109,12 +112,15 @@ class QrPrijavaActivity : Activity() {
         qr = razcleni(intent?.data)
         val koda = qr
         if (koda == null) { sporocilo(b(if (jeStaraPrijava(intent?.data)) "staraKoda" else "neveljavna")); return }
-        val pripeti = HubTls.pripetiOdtis(this)
-        if (HubPairing.token(this).isNullOrBlank() || naslovHuba().isBlank() || pripeti.isNullOrBlank()) {
-            sporocilo(b("niPovezana")); return
+        // Clan kroga lahko dovoli tudi brez zetona (s podpisom); sicer velja pravilo zetona.
+        if (!smeClan(koda)) {
+            val pripeti = HubTls.pripetiOdtis(this)
+            if (HubPairing.token(this).isNullOrBlank() || naslovHuba().isBlank() || pripeti.isNullOrBlank()) {
+                sporocilo(b("niPovezana")); return
+            }
+            // Koda mora biti za NAS pripeti Hub - sicer zavrnemo, preden karkoli poslje zeton v omrezje.
+            if (!QrPravila.prijavaDovoljena(pripeti, koda.odtis)) { sporocilo(b("drugLink")); return }
         }
-        // Koda mora biti za NAS pripeti Hub - sicer zavrnemo, preden karkoli poslje zeton v omrezje.
-        if (!QrPravila.prijavaDovoljena(pripeti, koda.odtis)) { sporocilo(b("drugLink")); return }
         Thread {
             val (odgovor, videni) = klic("/cast/pair/qr/info", koda)
             glavna.post {
@@ -211,7 +217,7 @@ class QrPrijavaActivity : Activity() {
 
     private fun dovoli(ime: String) {
         val koda = qr ?: return finish()
-        if (!QrPravila.prijavaDovoljena(HubTls.pripetiOdtis(this), koda.odtis)) { sporocilo(b("drugLink")); return }
+        if (!smeClan(koda) && !QrPravila.prijavaDovoljena(HubTls.pripetiOdtis(this), koda.odtis)) { sporocilo(b("drugLink")); return }
         Thread {
             val (odgovor, videni) = klic("/cast/pair/qr/approve", koda)
             glavna.post {
@@ -231,6 +237,8 @@ class QrPrijavaActivity : Activity() {
         "prevec_naprav" -> b("prevecNaprav")
         "id_zaseden" -> b("zeNaSeznamu")
         "naprava_ni_seznanjena" -> b("niPovezana")
+        "hub_brez_podpisa" -> b("posodobiHub")
+        "drugLink" -> b("drugLink")
         else -> o.optString("detail").ifBlank { b("niHuba") }
     }
 
@@ -252,7 +260,75 @@ class QrPrijavaActivity : Activity() {
      * x-safeer-token, zato gre ven samo po rokovanju s tem potrdilom. Zaupnik zahteva pripeti odtis; koda z drugim odtisom sem sploh ne pride.
      * Vrne (odgovor ali null ob napaki povezave, odtis potrdila, ki smo ga videli).
      */
+    private fun krogKljuci(): Set<String> = try {
+        KrogNaprave.krog(this).clani().mapNotNullTo(HashSet()) { it.kljuc.ifBlank { null } }
+    } catch (_: Throwable) { emptySet() }
+
+    private fun smeClan(koda: Prijava): Boolean = QrPravila.zasebniNaslovSredisca(koda.naslov) && krogKljuci().size > 1
+
+    /** Najprej z zetonom (kadar ga sme dobiti ta Hub); ce tam ne gre, s podpisom clana kroga. */
     private fun klic(pot: String, koda: Prijava): Pair<JSONObject?, String?> {
+        val zZetonom = klicZZetonom(pot, koda)
+        val odgovor = zZetonom.first
+        if (!smeClan(koda) || odgovor != null && odgovor.optString("code") != "naprava_ni_seznanjena") return zZetonom
+        return klicSPodpisom(pot, koda)
+    }
+
+    /**
+     * Clan kroga brez zetona tega Huba (Link Mesh): naslov SAMO iz kode, potrdilo = odtis iz kode IN kljuc clana kroga,
+     * zeton se ne poslje; Hub dobi podpis svojega izziva, vezan na svoj odtis, pot in kodo.
+     */
+    private fun klicSPodpisom(pot: String, koda: Prijava): Pair<JSONObject?, String?> {
+        val kljuci = krogKljuci()
+        val (tovarna, zaupnik) = HubTls.odjemalec(koda.odtis, null, kljuci)
+        return try {
+        fun poslji(kam: String, telo: JSONObject): Pair<Int, JSONObject> {
+            val p = URL("https://${koda.naslov}$kam").openConnection() as HttpsURLConnection
+            try {
+                p.instanceFollowRedirects = false
+                p.sslSocketFactory = tovarna
+                p.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
+                p.requestMethod = "POST"
+                p.connectTimeout = 3000
+                p.readTimeout = 8000
+                p.setRequestProperty("Content-Type", "application/json")
+                p.doOutput = true
+                p.outputStream.use { it.write(telo.toString().toByteArray(Charsets.UTF_8)) }
+                val status = p.responseCode
+                val vsebina = (if (status >= 400) p.errorStream else p.inputStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                return status to (try { JSONObject(vsebina) } catch (_: Exception) { JSONObject() })
+            } finally {
+                p.disconnect()
+            }
+        }
+        val jaz = HubKrmilnik.lastniId()
+        val (stanje, izziv) = poslji("/cast/auth/challenge", JSONObject().put("device_id", jaz))
+        val nonce = izziv.optString("nonce")
+        val videni = zaupnik.videni
+        // Hub, ki nas nima v krogu, to pove; vse drugo pomeni, da podpisa (se) ne zna sprejeti.
+        if (stanje != 200 || nonce.isBlank() || videni == null) JSONObject().put("code",
+            when {
+                izziv.optString("code") == "naprava_ni_v_krogu" -> "naprava_ni_seznanjena"
+                stanje == 429 || stanje == 403 -> izziv.optString("code")   // pokaze besedilo Huba
+                else -> "hub_brez_podpisa"
+            }).put("detail", izziv.optString("detail")) to videni
+        else {
+            val podpis = HubTls.podpisi(HubUsmerjevalnik.podatkiQr(videni, nonce, jaz, pot.substringAfterLast('/'), koda.id))
+            val (_, odgovor) = poslji(pot, JSONObject().put("qr_id", koda.id).put("secret", koda.skrivnost)
+                .put("device_id", jaz).put("nonce", nonce).put("signature", podpis))
+            // Starejsi Hub podpisa ne pozna in zahteva zeton.
+            if (odgovor.optString("code") == "naprava_ni_seznanjena") odgovor.put("code", "hub_brez_podpisa")
+            odgovor to videni
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Hub se ni odzval: ${e.message}")
+        // Rokovanje je zavrnilo potrdilo, ki ni potrdilo clana: to ni »Hub se ne oglasi«, temvec tuj Link.
+        val tuj = zaupnik.videniKljuc?.let { it !in kljuci } == true
+        (if (tuj) JSONObject().put("code", "drugLink") else null) to zaupnik.videni
+        }
+    }
+
+    private fun klicZZetonom(pot: String, koda: Prijava): Pair<JSONObject?, String?> {
         var videni: String? = null
         return try {
             val pripeti = HubTls.pripetiOdtis(this)
@@ -303,6 +379,13 @@ class QrPrijavaActivity : Activity() {
     }
 
     private val BESEDILA: Map<String, Map<String, String>> = mapOf(
+        "posodobiHub" to mapOf(
+            "sl" to "Naprava s kodo te še ne more sprejeti. Na njej posodobi Safeer in poskeniraj kodo znova.",
+            "en" to "The device showing the code cannot accept you yet. Update Safeer on it and scan the code again.",
+            "de" to "Das Gerät mit dem Code kann dich noch nicht annehmen. Aktualisiere Safeer darauf und scanne den Code erneut.",
+            "es" to "El dispositivo que muestra el código aún no puede aceptarte. Actualiza Safeer en él y escanea el código de nuevo.",
+            "fr" to "L’appareil qui affiche le code ne peut pas encore t’accepter. Mets Safeer à jour sur cet appareil et scanne à nouveau le code.",
+            "it" to "Il dispositivo che mostra il codice non può ancora accettarti. Aggiorna Safeer su quel dispositivo e scansiona di nuovo il codice."),
         "naslov" to mapOf(
             "sl" to "Prijava v Safeer OS", "en" to "Sign in to Safeer OS", "de" to "Bei Safeer OS anmelden",
             "es" to "Iniciar sesión en Safeer OS", "fr" to "Connexion à Safeer OS", "it" to "Accedi a Safeer OS"),
