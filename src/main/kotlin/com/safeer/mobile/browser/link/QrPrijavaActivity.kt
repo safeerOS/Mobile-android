@@ -210,7 +210,8 @@ class QrPrijavaActivity : Activity() {
     private fun vprasaj(ime: String) {
         varnoVprasanje(AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(b("naslov"))
-            .setMessage(b("vprasanje").replace("{ime}", ime))
+            .setMessage(b("vprasanje").replace("{ime}", ime) + "\n\n" +
+                b("kodaOd").replace("{naslov}", qr?.naslov.orEmpty().ifEmpty { "-" }).replace("{odtis}", QrPravila.kratekOdtis(qr?.odtis.orEmpty())))
             .setNegativeButton(b("ne")) { _, _ -> finish() }
             .setOnCancelListener { finish() }, b("dovoli")) { dovoli(ime) }
     }
@@ -380,12 +381,16 @@ class QrPrijavaActivity : Activity() {
 
     private val BESEDILA: Map<String, Map<String, String>> = mapOf(
         "posodobiHub" to mapOf(
-            "sl" to "Naprava s kodo te še ne more sprejeti. Na njej posodobi Safeer in poskeniraj kodo znova.",
-            "en" to "The device showing the code cannot accept you yet. Update Safeer on it and scan the code again.",
-            "de" to "Das Gerät mit dem Code kann dich noch nicht annehmen. Aktualisiere Safeer darauf und scanne den Code erneut.",
-            "es" to "El dispositivo que muestra el código aún no puede aceptarte. Actualiza Safeer en él y escanea el código de nuevo.",
-            "fr" to "L’appareil qui affiche le code ne peut pas encore t’accepter. Mets Safeer à jour sur cet appareil et scanne à nouveau le code.",
-            "it" to "Il dispositivo che mostra il codice non può ancora accettarti. Aggiorna Safeer su quel dispositivo e scansiona di nuovo il codice."),
+            "sl" to "Naprava s kodo te ni sprejela. Na njej posodobi Safeer in poskeniraj kodo znova.",
+            "en" to "The device showing the code did not accept you. Update Safeer on it and scan the code again.",
+            "de" to "Das Gerät mit dem Code hat dich nicht angenommen. Aktualisiere Safeer darauf und scanne den Code erneut.",
+            "es" to "El dispositivo que muestra el código no te ha aceptado. Actualiza Safeer en él y escanea el código de nuevo.",
+            "fr" to "L’appareil qui affiche le code ne t’a pas accepté. Mets Safeer à jour sur cet appareil et scanne à nouveau le code.",
+            "it" to "Il dispositivo che mostra il codice non ti ha accettato. Aggiorna Safeer su quel dispositivo e scansiona di nuovo il codice."),
+        "kodaOd" to mapOf(
+            "sl" to "Koda naprave: {naslov}\nOdtis: {odtis}", "en" to "Code from: {naslov}\nFingerprint: {odtis}",
+            "de" to "Code von: {naslov}\nFingerabdruck: {odtis}", "es" to "Código de: {naslov}\nHuella: {odtis}",
+            "fr" to "Code de : {naslov}\nEmpreinte : {odtis}", "it" to "Codice da: {naslov}\nImpronta: {odtis}"),
         "naslov" to mapOf(
             "sl" to "Prijava v Safeer OS", "en" to "Sign in to Safeer OS", "de" to "Bei Safeer OS anmelden",
             "es" to "Iniciar sesión en Safeer OS", "fr" to "Connexion à Safeer OS", "it" to "Accedi a Safeer OS"),
